@@ -238,13 +238,18 @@ requires the Android SDK or Xcode.
 | What | URL |
 | --- | --- |
 | Chat interface on GitHub Pages | https://oumacavin.github.io/e-utility/ |
-| Chat interface on the platform host | https://rerkzy8ewcckv.space.mcode.io/ |
+| Chat interface on the platform host | https://76z1d24pk8a86.space.mcode.io/ |
 
 Both addresses serve the static chat interface from the `public` folder. The
-`POST /api/message` endpoint is not part of a static host, so the chat
-reports that the service is unavailable instead of leaving the question
-unanswered. Add the serverless function with the Vercel setup below to serve
-the endpoint as well.
+`POST /api/message` endpoint is not part of a static host, so the answer to
+a question explains that the deployment publishes the interface only and
+points at the local run. Add the serverless function with the Vercel setup
+below to serve the endpoint as well.
+
+The interface itself needs no backend: the header, the conversation and the
+composer are static, the message box and the speech controls stay inside the
+viewport on a phone, and the assistant placeholder is shown while an answer
+is prepared.
 
 ### Chat Bot on Vercel
 
@@ -349,6 +354,11 @@ application and belongs to a separate change.
 6. **Two licences apply.** The repository root carries GPL-3.0 while
    `Chat Bot/LICENSE` is Apache-2.0, because the chat application was
    imported from the IBM Watson sample project.
+7. **The public deployments have no chat backend.** GitHub Pages and the
+   platform host serve the static interface only, so the host answers
+   `POST /api/message` with 405. The interface says so in the conversation
+   instead of leaving the question unanswered. A live answer needs the
+   Vercel function or a local server with Watson credentials.
 
 ## Licence
 
