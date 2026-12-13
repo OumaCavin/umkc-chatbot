@@ -1,2 +1,303 @@
 # e-utility
-Electric utility
+
+**UMKC Chatbot** - a doctor advice and appointment system built as three
+subsystems that share a Firebase project and a MySQL database.
+
+> Authored by **Cavin Otieno** (`OumaCavin`) - <cavin.otieno012@gmail.com>
+> Every diagram on this page is Mermaid. The same diagrams are also shipped as
+> standalone `.mmd` files in [docs/architecture](docs/architecture).
+
+## Table of contents
+
+- [What the system does](#what-the-system-does)
+- [System context](#system-context)
+- [Container view](#container-view)
+- [Repository layout](#repository-layout)
+- [The three subsystems](#the-three-subsystems)
+- [Configuration](#configuration)
+- [Running the system](#running-the-system)
+- [Verification](#verification)
+- [Architecture diagram index](#architecture-diagram-index)
+- [Known gaps](#known-gaps)
+- [Licence](#licence)
+
+## What the system does
+
+A patient opens the appointment pages, picks one of the four faculty members
+and sees the doctor's degree, specialisation and consultation fee. A guest
+asks the chatbot a question in the browser; the chatbot forwards the text to
+the IBM Watson Conversation Service, which recognises the `Doctors`, `heart`
+and `hospital` intents and answers. Every conversation is written to the
+Firebase Realtime Database, where an administrator signs in on a phone to read
+the message stream.
+
+## System context
+
+```mermaid
+flowchart LR
+    Patient["Patient<br/>Picks a doctor and books an appointment"]
+    Guest["Guest<br/>Asks the chatbot for medical advice"]
+    Admin["Administrator<br/>Monitors the conversations"]
+
+    System["UMKC Chatbot<br/>Doctor advice and appointment system"]
+
+    Watson["IBM Watson Conversation Service<br/>Recognises the Doctors, heart and hospital intents"]
+    Firebase["Firebase<br/>Authentication and Realtime Database"]
+    MySQL[("MySQL chatbotdb<br/>Doctors and faculty")]
+    Speech["Web Speech API<br/>Microphone input in the browser"]
+
+    Patient --> System
+    Guest --> System
+    Admin --> System
+    System <--> Watson
+    System <--> Firebase
+    System <--> MySQL
+    Guest -.-> Speech
+```
+
+## Container view
+
+```mermaid
+flowchart TB
+    subgraph Device["Mobile device"]
+        AdminApp["Admin application<br/>Ionic 1, AngularJS and Cordova<br/>Admin/www"]
+    end
+
+    subgraph Browser["Web browser"]
+        ChatUI["Chat interface<br/>Static assets from Chat Bot/public"]
+        AppointmentUI["Appointment pages<br/>JSP pages from Appointment page/WebContent"]
+    end
+
+    subgraph NodeHost["Node.js server"]
+        ChatBot["Chat Bot service<br/>Express and watson-developer-cloud<br/>Chat Bot/app.js"]
+    end
+
+    subgraph JvmHost["Application server"]
+        Tomcat["Apache Tomcat<br/>JSP compilation and servlet container"]
+    end
+
+    subgraph Data["Data stores"]
+        RTDB[("Firebase Realtime Database<br/>messages and users")]
+        ChatDB[("MySQL chatbotdb<br/>doctor_table and appointment_table")]
+    end
+
+    AdminApp -->|Firebase SDK over HTTPS| RTDB
+    ChatUI -->|POST /api/message| ChatBot
+    ChatBot -->|Conversation API| Watson["IBM Watson Conversation Service"]
+    ChatBot -->|stores every message| RTDB
+    Tomcat -.->|serves| AppointmentUI
+    AppointmentUI -->|JDBC| ChatDB
+    ChatUI -.->|links to| AppointmentUI
+```
+
+## Repository layout
+
+```mermaid
+flowchart TB
+    Root["e-utility"]
+    Root --> Readme["README.md"]
+    Root --> License["LICENSE<br/>GPL-3.0"]
+    Root --> Env[".env.example"]
+    Root --> Gitignore[".gitignore"]
+    Root --> Scripts["scripts/verify.sh"]
+    Root --> Docs["docs/architecture"]
+    Root --> Admin["Admin<br/>Ionic and Cordova application"]
+    Root --> Appointment["Appointment page<br/>Java and JSP"]
+    Root --> Chat["Chat Bot<br/>Node.js and Express"]
+
+    Admin --> AdminWww["Admin/www<br/>Application sources"]
+    Admin --> AdminPlugins["Admin/plugins<br/>Cordova plugins"]
+    Admin --> AdminPlatforms["Admin/platforms<br/>Committed platform builds"]
+
+    Appointment --> WebContent["Appointment page/WebContent<br/>JSP pages"]
+    Appointment --> Src["Appointment page/src<br/>MySQLConnection"]
+    Appointment --> Db["Appointment page/db/schema.sql"]
+
+    Chat --> Public["Chat Bot/public<br/>Chat interface"]
+    Chat --> Training["Chat Bot/training<br/>Workspace definitions"]
+    Chat --> Tests["Chat Bot/test<br/>Mocha and CasperJS"]
+
+    Docs --> Mmd["Mermaid .mmd files"]
+```
+
+## The three subsystems
+
+### Admin - Ionic 1 and Cordova administrator application
+
+An AngularJS 1.5.8 single page application that ships as a Cordova hybrid for
+Android and iOS. It signs an administrator in with Firebase Authentication
+(`FirebaseController`) and then lists the chat messages that the Chat Bot
+writes to the Realtime Database (`AdminHomeController`). A third state,
+`SecureController`, uploads camera pictures to
+`users/{uid}/images` through `cordova-plugin-camera`.
+
+### Appointment page - Java, JSP and MySQL
+
+An Eclipse dynamic web project (`com.pavan.chatbot`) that runs on Apache
+Tomcat. `index.jsp` offers the doctor list, `appointment.jsp` reads the
+doctor details from `doctor_table` and `DrLee.jsp`, `DrBeard.jsp`,
+`DrHarn.jsp` and `DrMitchell.jsp` read the faculty records from
+`appointment_table`. All database access goes through
+`com.pavan.chatbot.Utility.MySQLConnection`.
+
+### Chat Bot - Node.js, Express and IBM Watson
+
+An Express server that serves the chat interface and exposes a single
+`POST /api/message` endpoint. The browser side is split into four small
+modules: `api.js` performs the request, `conversation.js` drives the chat
+panel and writes each message to Firebase, `payload.js` renders the raw
+request and response, and `common.js` holds the DOM helpers. The Watson
+client is created lazily so that the server still boots when the service has
+not been configured yet.
+
+## Configuration
+
+No credential is stored in the application code any more. Copy the template
+and fill in the values:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Used by | Default | Purpose |
+| --- | --- | --- | --- |
+| `WATSON_USERNAME` | Chat Bot | empty | IBM Watson service account name |
+| `WATSON_PASSWORD` | Chat Bot | empty | IBM Watson service account password |
+| `WATSON_WORKSPACE_ID` | Chat Bot | empty | Workspace that holds the doctor intents |
+| `WATSON_URL` | Chat Bot | `https://api.watsonplatform.net/conversation/api` | Watson endpoint |
+| `WATSON_VERSION_DATE` | Chat Bot | `2016-09-20` | Watson API version date |
+| `PORT` | Chat Bot | `8080` | Port the Express server listens on |
+| `DB_URL` | Appointment pages | `jdbc:mysql://localhost:8090/chatbotdb` | JDBC URL |
+| `DB_USER` | Appointment pages | `root` | Database account |
+| `DB_PASSWORD` | Appointment pages | empty | Database password |
+| `DB_DRIVER` | Appointment pages | `com.mysql.jdbc.Driver` | JDBC driver class |
+
+The Chat Bot reads `.env` from the repository root and from its own folder.
+The appointment pages read their settings from the environment of the
+application server, for example as system properties on the Tomcat command
+line:
+
+```bash
+-DDB_URL=jdbc:mysql://127.0.0.1:3306/chatbotdb \
+-DDB_USER=chatbot -DDB_PASSWORD=your-password \
+-DDB_DRIVER=com.mysql.cj.jdbc.Driver
+```
+
+The Firebase *web* configuration is public by design, because it is delivered
+to every browser that opens the page. It lives in two clearly marked files
+that are replaced with your own Firebase project before deployment:
+
+- `Chat Bot/public/js/config.js`
+- `Admin/www/js/config.js`
+
+## Running the system
+
+### Chat Bot
+
+```bash
+cd "Chat Bot"
+npm install
+npm start          # serves the chat interface on http://localhost:8080
+```
+
+```bash
+npm run lint        # eslint
+npm run test-unit   # mocha with istanbul coverage
+```
+
+### Appointment pages
+
+```bash
+mysql -u root -p < "Appointment page/db/schema.sql"
+javac -cp "Appointment page/WebContent/WEB-INF/lib/mysql-connector-java-5.1.21.jar" \
+  -d build/classes "Appointment page/src/com/pavan/chatbot/Utility/MySQLConnection.java"
+```
+
+Deploy the contents of `Appointment page/WebContent` as an exploded web
+application, with the compiled class in `WEB-INF/classes`. The bundled
+MySQL Connector/J 5.1.21 only talks to MySQL 5.x. For MySQL 8.x or MariaDB
+10.x, replace the jar in `WEB-INF/lib` with Connector/J 8.x and set
+`DB_DRIVER=com.mysql.cj.jdbc.Driver`.
+
+### Admin application
+
+```bash
+cd Admin
+npm install
+gulp sass          # compiles scss/ionic.app.scss into www/css
+```
+
+The committed `platforms/android` and `platforms/ios` folders hold the
+generated platform projects. Building an APK or an iOS archive additionally
+requires the Android SDK or Xcode.
+
+## Verification
+
+```bash
+bash scripts/verify.sh
+```
+
+The script checks that no file contains a Chinese character or a reference
+to the authoring assistant, that every commit is authored by OumaCavin with a
+`<type>(<scope>): <description>` message, that every `.mmd` file parses as
+Mermaid, that the Chat Bot passes lint and its unit tests, and that the
+Java source compiles.
+
+## Architecture diagram index
+
+Every diagram is available as a standalone Mermaid file that contains nothing
+but the diagram itself, so GitHub renders it directly.
+
+| File | Diagram |
+| --- | --- |
+| [01-system-context.mmd](docs/architecture/01-system-context.mmd) | System context |
+| [02-container-view.mmd](docs/architecture/02-container-view.mmd) | Container view |
+| [03-component-admin-application.mmd](docs/architecture/03-component-admin-application.mmd) | Admin application components |
+| [04-component-chatbot-service.mmd](docs/architecture/04-component-chatbot-service.mmd) | Chat Bot components |
+| [05-component-appointment-pages.mmd](docs/architecture/05-component-appointment-pages.mmd) | Appointment page components |
+| [06-sequence-chat-exchange.mmd](docs/architecture/06-sequence-chat-exchange.mmd) | Chat exchange sequence |
+| [07-sequence-appointment-booking.mmd](docs/architecture/07-sequence-appointment-booking.mmd) | Appointment booking sequence |
+| [08-sequence-administrator-login.mmd](docs/architecture/08-sequence-administrator-login.mmd) | Administrator login sequence |
+| [09-state-administrator-application.mmd](docs/architecture/09-state-administrator-application.mmd) | Administrator application states |
+| [10-state-appointment-booking.mmd](docs/architecture/10-state-appointment-booking.mmd) | Appointment booking states |
+| [11-class-frontend-modules.mmd](docs/architecture/11-class-frontend-modules.mmd) | Front end module classes |
+| [12-data-model-firebase.mmd](docs/architecture/12-data-model-firebase.mmd) | Firebase data model |
+| [13-data-model-mysql.mmd](docs/architecture/13-data-model-mysql.mmd) | MySQL data model |
+| [14-deployment-view.mmd](docs/architecture/14-deployment-view.mmd) | Deployment view |
+| [15-build-and-release-pipeline.mmd](docs/architecture/15-build-and-release-pipeline.mmd) | Build and release pipeline |
+| [16-security-trust-boundaries.mmd](docs/architecture/16-security-trust-boundaries.mmd) | Security and trust boundaries |
+| [17-repository-structure.mmd](docs/architecture/17-repository-structure.mmd) | Repository structure |
+
+## Known gaps
+
+These are the issues that the verification run uncovered. They are recorded
+here rather than silently fixed, because each one changes the behaviour of the
+application and belongs to a separate change.
+
+1. **The two Firebase projects are different.** The Chat Bot writes to
+   `user-chat-f892b` while the administrator application reads from
+   `chatbot-b7658`. The administrator therefore sees an empty message list
+   until both applications point at the same project.
+2. **The administrator reads the database root.** `firebase.database().ref()`
+   without a path needs a read rule at the root, because read permissions only
+   cascade downwards. A rule that only grants access below `users/{uid}`
+   rejects the read.
+3. **The booking form has no endpoint.** `appointment.jsp` posts to
+   `DoctorsDisplay`, a servlet that does not exist in this repository, so a
+   booking is never persisted.
+4. **The Watson Conversation service was retired.** The Watson platform
+   endpoint moved from `gateway.watsonplatform.net` to
+   `api.watsonplatform.net`, and the old host was retired on 26 May 2021.
+   The Conversation v1 API has been superseded by the watsonx Assistant v2
+   runtime API, so a live answer needs a current assistant and workspace.
+5. **The default ports collide.** Express, Tomcat and MySQL all default to
+   port 8080 or 8090, so the three services need separate hosts or
+   reconfigured ports.
+6. **Two licences apply.** The repository root carries GPL-3.0 while
+   `Chat Bot/LICENSE` is Apache-2.0, because the chat application was
+   imported from the IBM Watson sample project.
+
+## Licence
+
+GPL-3.0, see [LICENSE](LICENSE). The chat application keeps its original
+Apache-2.0 licence in [Chat Bot/LICENSE](Chat%20Bot/LICENSE).
