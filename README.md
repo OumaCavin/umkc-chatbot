@@ -162,10 +162,10 @@ cp .env.example .env
 
 | Variable | Used by | Default | Purpose |
 | --- | --- | --- | --- |
-| `WATSON_API_KEY` | Chat Bot | empty | API key of the watsonx Assistant instance |
-| `WATSON_ASSISTANT_ID` | Chat Bot | empty | Id of the assistant that answers the questions |
-| `WATSON_ENVIRONMENT_ID` | Chat Bot | `draft` | Environment of the assistant |
-| `WATSON_SERVICE_URL` | Chat Bot | `https://api.us-south.assistant.watson.cloud.ibm.com` | Endpoint of the watsonx runtime |
+| `WATSONX_API_KEY` | Chat Bot | empty | API key of the watsonx Assistant instance |
+| `WATSONX_ASSISTANT_ID` | Chat Bot | empty | Id of the assistant that answers the questions |
+| `WATSONX_ENVIRONMENT_ID` | Chat Bot | `draft` | Environment of the assistant |
+| `WATSONX_URL` | Chat Bot | `https://api.us-south.assistant.watson.cloud.ibm.com` | Endpoint of the watsonx runtime |
 | `CHAT_LOCAL_ANSWERS` | Chat Bot | `1` | Answer from the workspace data when no assistant is configured |
 | `WATSON_USERNAME` | Chat Bot | empty | IBM Watson service account name |
 | `WATSON_PASSWORD` | Chat Bot | empty | IBM Watson service account password |
@@ -201,7 +201,7 @@ that are replaced with your own Firebase project before deployment:
 The chat endpoint answers from the first source that is configured:
 
 1. **watsonx Assistant v2.** The runtime that replaced the retired Watson
-   Conversation Service. `WATSON_API_KEY` and `WATSON_ASSISTANT_ID` are
+   Conversation Service. `WATSONX_API_KEY` and `WATSONX_ASSISTANT_ID` are
    enough; the client exchanges the key for an access token and keeps one
    session for the conversation.
 2. **The retired Watson Conversation Service.** `WATSON_USERNAME`,
@@ -218,8 +218,8 @@ dialog feature and import the workspace of the repository as a skill. The
 id of the assistant and an API key of the instance are then enough:
 
 ```bash
-WATSON_API_KEY=your-api-key
-WATSON_ASSISTANT_ID=your-assistant-id
+WATSONX_API_KEY=your-api-key
+WATSONX_ASSISTANT_ID=your-assistant-id
 ```
 
 ## Running the system

@@ -41,11 +41,11 @@ var WATSON_TIMEOUT = parseInt(process.env.WATSON_TIMEOUT || '20000', 10);
 // The watsonx Assistant v2 runtime, which replaced the retired Watson
 // Conversation Service. The API key of the instance is exchanged for an
 // access token by the client.
-var WATSON_API_KEY = process.env.WATSON_API_KEY || '';
-var WATSON_ACCESS_TOKEN = process.env.WATSON_ACCESS_TOKEN || '';
-var WATSON_ASSISTANT_ID = process.env.WATSON_ASSISTANT_ID || '';
-var WATSON_ENVIRONMENT_ID = process.env.WATSON_ENVIRONMENT_ID || 'draft';
-var WATSON_SERVICE_URL = process.env.WATSON_SERVICE_URL || 'https://api.us-south.assistant.watson.cloud.ibm.com';
+var WATSONX_API_KEY = process.env.WATSONX_API_KEY || '';
+var WATSONX_ACCESS_TOKEN = process.env.WATSONX_ACCESS_TOKEN || '';
+var WATSONX_ASSISTANT_ID = process.env.WATSONX_ASSISTANT_ID || '';
+var WATSONX_ENVIRONMENT_ID = process.env.WATSONX_ENVIRONMENT_ID || 'draft';
+var WATSONX_URL = process.env.WATSONX_URL || 'https://api.us-south.assistant.watson.cloud.ibm.com';
 
 // The answers of the workspace data are used when no assistant is configured,
 // so that the interface works without an IBM account. Set CHAT_LOCAL_ANSWERS
@@ -82,11 +82,11 @@ function conversationService() {
 function assistantService() {
   if (assistant === null) {
     assistant = new AssistantV2({
-      serviceUrl: WATSON_SERVICE_URL,
-      assistantId: WATSON_ASSISTANT_ID,
-      environmentId: WATSON_ENVIRONMENT_ID,
-      apiKey: WATSON_API_KEY,
-      accessToken: WATSON_ACCESS_TOKEN,
+      serviceUrl: WATSONX_URL,
+      assistantId: WATSONX_ASSISTANT_ID,
+      environmentId: WATSONX_ENVIRONMENT_ID,
+      apiKey: WATSONX_API_KEY,
+      accessToken: WATSONX_ACCESS_TOKEN,
       timeout: WATSON_TIMEOUT
     });
   }
@@ -103,7 +103,7 @@ function localAnswerService() {
 
 // The assistant of the watsonx runtime is used when it is configured.
 function assistantConfigured() {
-  return !!(WATSON_ASSISTANT_ID && (WATSON_API_KEY || WATSON_ACCESS_TOKEN));
+  return !!(WATSONX_ASSISTANT_ID && (WATSONX_API_KEY || WATSONX_ACCESS_TOKEN));
 }
 
 // The retired Conversation Service is used when it is configured.
@@ -133,11 +133,11 @@ app.post('/api/message', function(req, res) {
   }
 
   var missing = [];
-  if (!WATSON_ASSISTANT_ID) {
-    missing.push('WATSON_ASSISTANT_ID');
+  if (!WATSONX_ASSISTANT_ID) {
+    missing.push('WATSONX_ASSISTANT_ID');
   }
-  if (!WATSON_API_KEY && !WATSON_ACCESS_TOKEN) {
-    missing.push('WATSON_API_KEY');
+  if (!WATSONX_API_KEY && !WATSONX_ACCESS_TOKEN) {
+    missing.push('WATSONX_API_KEY');
   }
   return res.status(503).json({
     error: 'The chatbot is not configured.',
