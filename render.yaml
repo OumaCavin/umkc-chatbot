@@ -1,0 +1,31 @@
+# Render blueprint for the chat service.
+#
+# The blueprint builds the chat service from the "Chat Bot" folder and starts
+# it with "npm start", which serves the chat interface and the /api/message
+# endpoint from one Node web service.
+#
+# Author: Cavin Otieno <cavin.otieno012@gmail.com>
+
+services:
+  - type: web
+    name: umkc-chatbot
+    runtime: node
+    plan: free
+    rootDir: Chat Bot
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: WATSON_URL
+        value: https://api.watsonplatform.net/conversation/api
+      - key: WATSON_VERSION_DATE
+        value: "2016-09-20"
+      - key: WATSON_USERNAME
+        sync: false
+      - key: WATSON_PASSWORD
+        sync: false
+      - key: WATSON_WORKSPACE_ID
+        sync: false

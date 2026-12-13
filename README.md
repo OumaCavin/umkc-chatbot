@@ -251,11 +251,11 @@ composer are static, the message box and the speech controls stay inside the
 viewport on a phone, and the assistant placeholder is shown while an answer
 is prepared.
 
-### Chat Bot on Vercel
+### Full stack deployment
 
-The chat service is prepared for Vercel. `Chat Bot/vercel.json` publishes the
-`public` folder as static assets and `Chat Bot/api/message.js` exposes the
-Express application as a serverless function under `/api/message`.
+The static hosts above serve the interface only. A full stack deployment adds
+the `POST /api/message` endpoint, so the assistant can answer. The repository
+is prepared for Vercel and for Render, and both are one click away:
 
 | Host | One click | What it runs |
 | --- | --- | --- |
