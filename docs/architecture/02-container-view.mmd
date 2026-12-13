@@ -1,0 +1,30 @@
+flowchart TB
+    subgraph Device["Mobile device"]
+        AdminApp["Admin application<br/>Ionic 1, AngularJS and Cordova<br/>Admin/www"]
+    end
+
+    subgraph Browser["Web browser"]
+        ChatUI["Chat interface<br/>Static assets from Chat Bot/public"]
+        AppointmentUI["Appointment pages<br/>JSP pages from Appointment page/WebContent"]
+    end
+
+    subgraph NodeHost["Node.js server"]
+        ChatBot["Chat Bot service<br/>Express and watson-developer-cloud<br/>Chat Bot/app.js"]
+    end
+
+    subgraph JvmHost["Application server"]
+        Tomcat["Apache Tomcat<br/>JSP compilation and servlet container"]
+    end
+
+    subgraph Data["Data stores"]
+        RTDB[("Firebase Realtime Database<br/>messages and users")]
+        ChatDB[("MySQL chatbotdb<br/>doctor_table and appointment_table")]
+    end
+
+    AdminApp -->|Firebase SDK over HTTPS| RTDB
+    ChatUI -->|POST /api/message| ChatBot
+    ChatBot -->|Conversation API| Watson["IBM Watson Conversation Service"]
+    ChatBot -->|stores every message| RTDB
+    Tomcat -.->|serves| AppointmentUI
+    AppointmentUI -->|JDBC| ChatDB
+    ChatUI -.->|links to| AppointmentUI

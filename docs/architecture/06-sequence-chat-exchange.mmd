@@ -1,0 +1,19 @@
+sequenceDiagram
+    autonumber
+    actor Guest
+    participant UI as ConversationPanel
+    participant Api as api.js
+    participant Express as app.js
+    participant Watson as Watson Conversation API
+    participant RTDB as Firebase Realtime Database
+
+    Guest->>UI: types a question and presses Enter
+    UI->>RTDB: push the user and the message
+    UI->>Api: sendRequest(text, context)
+    Api->>Express: POST /api/message with input and context
+    Express->>Express: reads the Watson settings from the environment
+    Express->>Watson: conversation.message(payload)
+    Watson-->>Express: intents, output and context
+    Express-->>Api: response JSON
+    Api-->>UI: setResponsePayload
+    UI-->>Guest: renders the answer bubble

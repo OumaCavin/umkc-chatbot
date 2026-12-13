@@ -1,0 +1,25 @@
+flowchart TB
+    Root["e-utility"]
+    Root --> Readme["README.md"]
+    Root --> License["LICENSE<br/>GPL-3.0"]
+    Root --> Env[".env.example"]
+    Root --> Gitignore[".gitignore"]
+    Root --> Scripts["scripts/verify.sh"]
+    Root --> Docs["docs/architecture"]
+    Root --> Admin["Admin<br/>Ionic and Cordova application"]
+    Root --> Appointment["Appointment page<br/>Java and JSP"]
+    Root --> Chat["Chat Bot<br/>Node.js and Express"]
+
+    Admin --> AdminWww["Admin/www<br/>Application sources"]
+    Admin --> AdminPlugins["Admin/plugins<br/>Cordova plugins"]
+    Admin --> AdminPlatforms["Admin/platforms<br/>Committed platform builds"]
+
+    Appointment --> WebContent["Appointment page/WebContent<br/>JSP pages"]
+    Appointment --> Src["Appointment page/src<br/>MySQLConnection"]
+    Appointment --> Db["Appointment page/db/schema.sql"]
+
+    Chat --> Public["Chat Bot/public<br/>Chat interface"]
+    Chat --> Training["Chat Bot/training<br/>Workspace definitions"]
+    Chat --> Tests["Chat Bot/test<br/>Mocha and CasperJS"]
+
+    Docs --> Mmd["Mermaid .mmd files"]

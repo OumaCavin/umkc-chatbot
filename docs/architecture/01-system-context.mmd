@@ -1,0 +1,19 @@
+flowchart LR
+    Patient["Patient<br/>Picks a doctor and books an appointment"]
+    Guest["Guest<br/>Asks the chatbot for medical advice"]
+    Admin["Administrator<br/>Monitors the conversations"]
+
+    System["UMKC Chatbot<br/>Doctor advice and appointment system"]
+
+    Watson["IBM Watson Conversation Service<br/>Recognises the Doctors, heart and hospital intents"]
+    Firebase["Firebase<br/>Authentication and Realtime Database"]
+    MySQL[("MySQL chatbotdb<br/>Doctors and faculty")]
+    Speech["Web Speech API<br/>Microphone input in the browser"]
+
+    Patient --> System
+    Guest --> System
+    Admin --> System
+    System <--> Watson
+    System <--> Firebase
+    System <--> MySQL
+    Guest -.-> Speech

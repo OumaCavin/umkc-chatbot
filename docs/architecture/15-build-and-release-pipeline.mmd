@@ -1,0 +1,35 @@
+flowchart LR
+    subgraph AdminBuild["Admin application build"]
+        Scss["gulp sass<br/>SCSS to minified CSS"]
+        Bower["bower install<br/>Ionic 1 libraries"]
+        Cordova["cordova prepare<br/>Copies www to the platforms"]
+        Platforms["platforms/android and platforms/ios"]
+        Apk["Android APK"]
+        Ipa["iOS archive"]
+        Scss --> Bower --> Cordova --> Platforms
+        Platforms --> Apk
+        Platforms --> Ipa
+    end
+
+    subgraph ChatBuild["Chat Bot build"]
+        Npm["npm install<br/>602 packages"]
+        Lint["npm run lint<br/>eslint"]
+        Test["npm run test-unit<br/>mocha with istanbul coverage"]
+        Integration["npm run test-integration<br/>CasperJS, needs WORKSPACE_ID"]
+        Start["npm start<br/>serves the chat interface"]
+        CloudFoundry["Bluemix or IBM Cloud Foundry<br/>Procfile and manifest.yml"]
+        Npm --> Lint --> Test --> Integration --> Start --> CloudFoundry
+    end
+
+    subgraph Quality["Verification"]
+        Verify["scripts/verify.sh<br/>Policy, diagram and build checks"]
+        Java["javac build of MySQLConnection"]
+        Mermaid["Mermaid parse check of every .mmd file"]
+        Verify --> Java
+        Verify --> Mermaid
+        Verify --> AdminBuild
+        Verify --> ChatBuild
+    end
+
+    Travis["Travis CI<br/>node_js 6"]
+    Travis --> Lint

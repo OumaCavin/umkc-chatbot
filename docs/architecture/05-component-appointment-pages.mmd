@@ -1,0 +1,26 @@
+flowchart TB
+    Tomcat["Apache Tomcat<br/>JSP compilation and servlet container"]
+    Index["index.jsp<br/>Doctor selection form"]
+    Login["Login.jsp"]
+    Register["Register.jsp"]
+    UserHome["UserHome.jsp and UserHomen.jsp<br/>Link to the chatbot"]
+    Appointment["appointment.jsp<br/>Reads doctor_table"]
+    Doctors["DrLee, DrBeard, DrHarn and DrMitchell.jsp<br/>Read appointment_table"]
+    Connection["MySQLConnection<br/>JDBC connection factory"]
+    Env[("Environment variables or system properties<br/>DB_URL, DB_USER, DB_PASSWORD, DB_DRIVER")]
+    Driver["MySQL Connector/J<br/>WEB-INF/lib"]
+    Schema["db/schema.sql<br/>Table definitions and seed rows"]
+    DB[("MySQL chatbotdb")]
+
+    Tomcat --> Index
+    Tomcat --> Login
+    Tomcat --> Register
+    Tomcat --> UserHome
+    Tomcat --> Appointment
+    Tomcat --> Doctors
+    Appointment --> Connection
+    Doctors --> Connection
+    Connection --> Env
+    Connection --> Driver
+    Driver --> DB
+    Schema -.->|creates| DB

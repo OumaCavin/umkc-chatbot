@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Login
+    Login --> AdminHome : credentials accepted
+    Login --> Login : sign in rejected
+    AdminHome --> Secure : camera gallery opened
+    Secure --> AdminHome : navigation history cleared
+    AdminHome --> Login : signed out
+    Secure --> Login : signed out

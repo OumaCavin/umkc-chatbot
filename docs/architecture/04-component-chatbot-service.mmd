@@ -1,0 +1,31 @@
+flowchart TB
+    Client["Browser chat interface<br/>Chat Bot/public/index.html"]
+    Config["js/config.js<br/>Firebase web configuration"]
+    Api["js/api.js<br/>Sends POST /api/message"]
+    Common["js/common.js<br/>DOM builder helpers"]
+    Conversation["js/conversation.js<br/>ConversationPanel"]
+    Payload["js/payload.js<br/>PayloadPanel"]
+    Global["js/global.js<br/>Module bootstrap"]
+    Server["app.js<br/>Express application"]
+    Static["express.static<br/>Serves the public folder"]
+    BodyParser["body-parser<br/>Parses the JSON request body"]
+    Service["conversationService<br/>Lazy Watson client"]
+    Env[("Environment variables<br/>WATSON_USERNAME, WATSON_PASSWORD,<br/>WATSON_WORKSPACE_ID, WATSON_URL")]
+    Watson["IBM Watson Conversation Service<br/>conversation v1"]
+    RTDB[("Firebase Realtime Database<br/>messages")]
+
+    Client --> Config
+    Client --> Api
+    Client --> Conversation
+    Client --> Payload
+    Global --> Conversation
+    Global --> Payload
+    Api -->|POST /api/message| Server
+    Server --> Static
+    Server --> BodyParser
+    Server --> Service
+    Service -->|message request| Watson
+    Env --> Server
+    Conversation --> Common
+    Payload --> Common
+    Conversation -->|push| RTDB

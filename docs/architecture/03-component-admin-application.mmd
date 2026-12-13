@@ -1,0 +1,31 @@
+flowchart TB
+    Index["index.html<br/>Bootstraps the Ionic application"]
+    Config["js/config.js<br/>Firebase web configuration"]
+    App["js/app.js<br/>Module, routes and controllers"]
+    Ionic["Ionic 1 framework<br/>ion-pane and ion-nav-view"]
+    NgCordova["ng-cordova<br/>Cordova bridge"]
+    FirebaseJS["js/firebase.js<br/>Firebase 3.3.0"]
+    AngularFire["js/angularfire.min.js<br/>AngularFire 2.0.2"]
+    FirebaseController["FirebaseController<br/>Login, register and message list"]
+    AdminHomeController["AdminHomeController<br/>Message list"]
+    SecureController["SecureController<br/>Camera upload"]
+    Camera["cordova-plugin-camera"]
+    Template["templates<br/>firebase.html, adminhome.html, secure.html"]
+    Cloud[("Firebase Authentication<br/>and Realtime Database")]
+
+    Index --> Ionic
+    Index --> NgCordova
+    Index --> FirebaseJS
+    Index --> AngularFire
+    Index --> Config
+    Index --> App
+    App --> FirebaseController
+    App --> AdminHomeController
+    App --> SecureController
+    FirebaseController --> Template
+    AdminHomeController --> Template
+    SecureController --> Template
+    FirebaseController --> Cloud
+    AdminHomeController --> Cloud
+    SecureController --> Cloud
+    SecureController --> Camera

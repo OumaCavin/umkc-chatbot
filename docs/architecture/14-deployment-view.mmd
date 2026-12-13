@@ -1,0 +1,38 @@
+flowchart TB
+    subgraph Phone["Android and iOS device"]
+        Admin["Admin application<br/>Cordova build of Admin/www"]
+    end
+
+    subgraph Client["Client browser"]
+        Chat["Chat page<br/>served from Chat Bot/public"]
+        Appointment["Appointment pages<br/>served by Tomcat"]
+    end
+
+    subgraph NodeHost["Node.js server, port 8080"]
+        Express["Express server<br/>server.js"]
+    end
+
+    subgraph JvmHost["Application server, port 8090"]
+        Tomcat["Apache Tomcat<br/>JSP pages and MySQLConnection"]
+    end
+
+    subgraph DbHost["Database host, port 3306"]
+        MySQL[("MySQL chatbotdb")]
+    end
+
+    subgraph Cloud["Hosted services"]
+        Watson["IBM Watson Conversation Service"]
+        Firebase[("Firebase project")]
+    end
+
+    Ports["Port note<br/>The Express server and Tomcat both default to port 8080<br/>and MySQL defaults to port 8090, so the three services<br/>must not share one machine unless the ports are changed"]
+
+    Phone -->|Firebase SDK over HTTPS| Firebase
+    Chat -->|POST /api/message| Express
+    Express -->|HTTPS| Watson
+    Express -->|stores every message| Firebase
+    Appointment -->|JDBC over TCP| MySQL
+    Chat -.->|links to the appointment pages| Appointment
+    Ports -.-> NodeHost
+    Ports -.-> JvmHost
+    Ports -.-> DbHost

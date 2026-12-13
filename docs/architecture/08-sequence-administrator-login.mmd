@@ -1,0 +1,16 @@
+sequenceDiagram
+    autonumber
+    actor Administrator
+    participant App as Admin application
+    participant Auth as Firebase Authentication
+    participant RTDB as Firebase Realtime Database
+
+    Administrator->>App: enters the administrator email and password
+    App->>Auth: signInWithEmailAndPassword(email, password)
+    Auth-->>App: authentication state
+    App->>App: navigates to the adminhome state
+    Administrator->>App: requests the chat messages
+    App->>RTDB: read of the database root
+    RTDB-->>App: messages node
+    App-->>Administrator: renders the message list
+    Note over App,RTDB: A read of the root needs a read rule at the root,<br/>because read permissions cascade downwards only.

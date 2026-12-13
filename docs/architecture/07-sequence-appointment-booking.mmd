@@ -1,0 +1,21 @@
+sequenceDiagram
+    autonumber
+    actor Patient
+    participant Index as index.jsp
+    participant Appointment as appointment.jsp
+    participant Conn as MySQLConnection
+    participant JDBC as MySQL Connector/J
+    participant DB as MySQL chatbotdb
+
+    Patient->>Index: opens the doctor list
+    Index-->>Patient: renders the doctor selection form
+    Patient->>Appointment: submits the doctor choice
+    Appointment->>Conn: getConnection()
+    Conn->>Conn: resolves DB_URL, DB_USER, DB_PASSWORD and DB_DRIVER
+    Conn->>JDBC: DriverManager.getConnection(url, user, password)
+    JDBC->>DB: select from doctor_table where id equals 3
+    DB-->>JDBC: doctor_name, degree, specialization and fee
+    JDBC-->>Appointment: ResultSet
+    Appointment-->>Patient: renders the doctor information and the booking form
+    Patient->>Appointment: submits the booking form
+    Note over Appointment,DB: The booking form posts to DoctorsDisplay, a servlet<br/>that is not part of this repository, so the appointment<br/>is not persisted yet.

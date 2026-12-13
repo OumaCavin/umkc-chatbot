@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> DoctorSelection
+    DoctorSelection --> Registration : GET ADVICE
+    DoctorSelection --> DoctorProfile : doctor selected
+    DoctorProfile --> BookingForm : details rendered from the database
+    BookingForm --> Booked : BOOK NOW
+    BookingForm --> BookingForm : details corrected
+    Booked --> [*]

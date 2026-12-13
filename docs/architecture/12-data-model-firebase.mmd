@@ -1,0 +1,12 @@
+erDiagram
+    MESSAGES {
+        string user "Display name of the sender"
+        string message "Text of the message"
+    }
+    USERS {
+        string uid "Firebase authentication identifier"
+    }
+    IMAGES {
+        string image "Base64 encoded camera image"
+    }
+    USERS ||--o{ IMAGES : stores

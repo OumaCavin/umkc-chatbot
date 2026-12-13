@@ -1,0 +1,27 @@
+flowchart TB
+    subgraph BrowserZone["Browser zone, untrusted input"]
+        Form["User question<br/>POST /api/message"]
+        AdminForm["Administrator credentials"]
+        Speech["Microphone input"]
+    end
+
+    subgraph ServerZone["Application server zone"]
+        Express["Express API<br/>Checks the configuration before calling Watson"]
+        TomcatZone["Tomcat JSP pages<br/>Server side scriptlets"]
+        Creds[("Environment variables<br/>WATSON_* and DB_*")]
+    end
+
+    subgraph CloudZone["Hosted services zone"]
+        Watson["Watson Conversation API"]
+        Firebase[("Firebase Authentication and Realtime Database")]
+        MySQL[("MySQL chatbotdb")]
+    end
+
+    Form -->|HTTPS| Express
+    AdminForm -->|Firebase SDK| Firebase
+    Speech --> Form
+    Creds --> Express
+    Creds --> TomcatZone
+    Express -->|credentials from the environment| Watson
+    Express -->|message log| Firebase
+    TomcatZone -->|JDBC| MySQL

@@ -1,0 +1,24 @@
+classDiagram
+    class Api {
+        +sendRequest(text, context)
+        +getRequestPayload()
+        +setRequestPayload(payload)
+        +getResponsePayload()
+        +setResponsePayload(payload)
+    }
+    class Common {
+        +buildDomElement(domJson)
+        +fireEvent(element, event)
+        +listForEach(list, callback)
+    }
+    class ConversationPanel {
+        +init()
+        +inputKeyDown(event, inputBox)
+    }
+    class PayloadPanel {
+        +init()
+        +togglePanel(event, element)
+    }
+    Api --> ConversationPanel : payload setters are wrapped
+    ConversationPanel --> Common : builds the DOM elements
+    PayloadPanel --> Common : builds the DOM elements
