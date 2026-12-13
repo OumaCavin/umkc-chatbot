@@ -4,7 +4,8 @@
   "version": "0.1.1",
   "main": "server.js",
   "scripts": {
-    "start": "http-server -a localhost -p 8080 -c-1",
+    "start": "node server.js",
+    "serve-static": "http-server -a localhost -p 8080 -c-1",
     "test-integration": "casperjs test ./test/integration/test.*.js",
     "test-integration-runner": "NODE_ENV=test node casper-runner.js",
     "test": "npm run lint && npm run test-unit && npm run test-integration-runner",
@@ -36,7 +37,7 @@
     "supertest": "^1.2.0"
   },
   "engines": {
-    "node": ">= 6.10.x",
-    "npm": "> 3.10.x"
+    "node": ">= 18.0.0",
+    "npm": ">= 9.0.0"
   }
 }
