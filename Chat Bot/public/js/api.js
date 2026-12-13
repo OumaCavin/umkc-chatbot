@@ -4,7 +4,11 @@ var Api = (function() {
   var requestPayload;
   var responsePayload;
   var errorPayload;
-  var messageEndpoint = '/api/message';
+
+  // The endpoint is resolved against the address of the page, so the chat
+  // also works when it is hosted under a path such as the GitHub Pages
+  // project URL instead of the root of a domain.
+  var messageEndpoint = new URL('api/message', document.baseURI).toString();
 
   // Publicly accessible methods defined
   return {
@@ -27,19 +31,17 @@ var Api = (function() {
     getErrorPayload: function() {
       return errorPayload;
     },
-    setErrorPayload: function(newPayloadStr, status) {
-      var message = 'The chatbot is not available right now.';
+    setErrorPayload: function(newPayloadStr, status, isGreeting) {
+      var message = 'The chatbot service is not available right now. Please try again later.';
       try {
         var parsed = JSON.parse(newPayloadStr);
         if (parsed && parsed.error) {
           message = parsed.error;
         }
       } catch (error) {
-        if (status) {
-          message = 'The chatbot is not available right now (HTTP ' + status + ').';
-        }
+        // The answer was not the error document of the service.
       }
-      errorPayload = { output: { text: message } };
+      errorPayload = { output: { text: message }, status: status, isGreeting: isGreeting };
     }
   };
 
@@ -67,9 +69,10 @@ var Api = (function() {
       if (http.status === 200 && http.responseText) {
         Api.setResponsePayload(http.responseText);
       } else {
-        // The service is unavailable or not configured. The reason is shown
-        // in the conversation instead of leaving the question unanswered.
-        Api.setErrorPayload(http.responseText, http.status);
+        // The greeting request and a question are handled differently. A
+        // missing greeting falls back to the local welcome message, while a
+        // question that cannot be answered is reported in the conversation.
+        Api.setErrorPayload(http.responseText, http.status, !text);
       }
     };
 

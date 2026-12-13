@@ -14,7 +14,8 @@ var ConversationPanel = (function() {
     authorTypes: {
       user: 'user',
       watson: 'watson'
-    }
+    },
+    welcomeMessage: 'Welcome to the UMKC Chatbot. Ask about a doctor, heart symptoms or hospital services.'
   };
 
   // Publicly accessible methods defined
@@ -49,9 +50,16 @@ var ConversationPanel = (function() {
     };
 
     var currentErrorPayloadSetter = Api.setErrorPayload;
-    Api.setErrorPayload = function(newPayloadStr, status) {
-      currentErrorPayloadSetter.call(Api, newPayloadStr, status);
-      displayMessage(Api.getErrorPayload(), settings.authorTypes.watson);
+    Api.setErrorPayload = function(newPayloadStr, status, isGreeting) {
+      currentErrorPayloadSetter.call(Api, newPayloadStr, status, isGreeting);
+      var payload = Api.getErrorPayload();
+      if (payload.isGreeting) {
+        // The service did not answer the greeting request, so the local
+        // welcome message is shown instead of an error.
+        displayMessage({ output: { text: settings.welcomeMessage } }, settings.authorTypes.watson);
+      } else {
+        displayMessage(payload, settings.authorTypes.watson);
+      }
     };
   }
 
@@ -229,7 +237,16 @@ var ConversationPanel = (function() {
         message: inputBox.value
       };
 
-      ref.push(data);
+      var write = ref.push(data);
+      if (write && typeof write.then === 'function') {
+        write.catch(function(error) {
+          // The message log only feeds the administrator application. A
+          // rejected write must not break the conversation.
+          /* eslint-disable no-console */
+          console.error('The message could not be stored: ' + error);
+          /* eslint-enable no-console */
+        });
+      }
 
       // Retrieve the context from the previous server response
       var context;

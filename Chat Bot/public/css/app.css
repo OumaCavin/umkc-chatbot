@@ -9,7 +9,10 @@ body {
   font-family: Helvetica Neue for IBM, Helvetica Neue, Helvetica, Arial, sans-serif;
   margin: 0;
   padding: 0;
-  background-image: url("../img/imagee.png");
+  background-image: url("../img/foam.jpg");
+  background-size: cover;
+  background-position: center center;
+  background-attachment: fixed;
 
 }
 
@@ -70,6 +73,8 @@ div {
 #chat-column-holder {
   text-align: center;
   background-image: url("../img/foam.jpg");
+  background-size: cover;
+  background-position: center center;
 }
 
 .chat-column {

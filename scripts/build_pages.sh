@@ -26,6 +26,11 @@ git checkout -q -b "$BRANCH"
 git config user.name "OumaCavin"
 git config user.email "cavin.otieno012@gmail.com"
 
+# The remote of the main repository is reused, so the script never has to
+# carry a credential of its own.
+REMOTE_URL="$(git -C "$REPO_ROOT" remote get-url origin)"
+git remote add origin "$REMOTE_URL"
+
 cp -r "$REPO_ROOT/Chat Bot/public/." .
 rm -f .DS_Store
 
