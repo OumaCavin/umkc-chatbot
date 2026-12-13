@@ -32,7 +32,7 @@ var Api = (function() {
       return errorPayload;
     },
     setErrorPayload: function(newPayloadStr, status, isGreeting) {
-      var message = 'The chatbot service is not available right now. Please try again later.';
+      var message = errorMessage(status);
       try {
         var parsed = JSON.parse(newPayloadStr);
         if (parsed && parsed.error) {
@@ -85,5 +85,21 @@ var Api = (function() {
 
     // Send request
     http.send(params);
+  }
+
+  // Explains why the assistant could not answer. The status of the response
+  // decides the wording, so a deployment that publishes the interface without
+  // the backend is not reported as a temporary outage.
+  function errorMessage(status) {
+    if (status === 404 || status === 405 || status === 501) {
+      return 'This deployment publishes the chat interface only, so the assistant backend cannot be reached here. Run the chat service locally to talk to the assistant.';
+    }
+    if (status === 503) {
+      return 'The chatbot service is not configured. Set the Watson credentials in the server environment and try again.';
+    }
+    if (status === 504) {
+      return 'The chatbot service took too long to answer. Please try again.';
+    }
+    return 'The chatbot service is not available right now. Please try again later.';
   }
 }());
