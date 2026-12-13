@@ -13,7 +13,7 @@
 set -eu
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-WORK_DIR="${TMPDIR:-/tmp}/e-utility-pages"
+WORK_DIR="${TMPDIR:-/tmp}/umkc-chatbot-pages"
 BRANCH="gh-pages"
 
 echo "Preparing the $BRANCH branch in $WORK_DIR"
@@ -39,4 +39,4 @@ git commit -q -m "docs(pages): publish the chat interface on GitHub Pages"
 
 echo "Pushing the $BRANCH branch"
 git push --force origin "$BRANCH"
-echo "Done. Enable the site with: POST /repos/OumaCavin/e-utility/pages"
+echo "Done. Enable the site with: POST /repos/OumaCavin/umkc-chatbot/pages"

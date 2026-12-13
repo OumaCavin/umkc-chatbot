@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Verification suite for the e-utility repository.
+# Verification suite for the umkc-chatbot repository.
 #
 # Runs the checks that guard the authoring rules of this repository:
 #   * the git identity and the commit message format

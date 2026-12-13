@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Policy checks for the e-utility repository.
+"""Policy checks for the umkc-chatbot repository.
 
 Verifies that no tracked file contains a reference to the authoring
 assistant that produced this repository, that no file contains a Chinese

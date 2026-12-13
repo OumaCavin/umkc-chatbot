@@ -1,4 +1,4 @@
-# e-utility
+# umkc-chatbot
 
 **UMKC Chatbot** - a doctor advice and appointment system built as three
 subsystems that share a Firebase project and a MySQL database.
@@ -94,7 +94,7 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    Root["e-utility"]
+    Root["umkc-chatbot"]
     Root --> Readme["README.md"]
     Root --> License["LICENSE<br/>GPL-3.0"]
     Root --> Env[".env.example"]
@@ -237,7 +237,7 @@ requires the Android SDK or Xcode.
 
 | What | URL |
 | --- | --- |
-| Chat interface on GitHub Pages | https://oumacavin.github.io/e-utility/ |
+| Chat interface on GitHub Pages | https://oumacavin.github.io/umkc-chatbot/ |
 | Chat interface on the platform host | https://76z1d24pk8a86.space.mcode.io/ |
 
 Both addresses serve the static chat interface from the `public` folder. The
@@ -257,15 +257,25 @@ The chat service is prepared for Vercel. `Chat Bot/vercel.json` publishes the
 `public` folder as static assets and `Chat Bot/api/message.js` exposes the
 Express application as a serverless function under `/api/message`.
 
+| Host | One click | What it runs |
+| --- | --- | --- |
+| Vercel | [Deploy to Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FOumaCavin%2Fumkc-chatbot&root-directory=Chat%20Bot&env=WATSON_USERNAME%2CWATSON_PASSWORD%2CWATSON_WORKSPACE_ID) | the interface as static assets and the Express application as a serverless function |
+| Render | [Deploy to Render](https://render.com/deploy?repo=https://github.com/OumaCavin/umkc-chatbot) | the Express application as a Node web service |
+
+The Vercel deployment uses `Chat Bot/vercel.json`, which publishes the
+`public` folder as static assets and exposes `Chat Bot/api/message.js` as
+the serverless function under `/api/message`. The Root Directory of the
+project is set to `Chat Bot`, so the same configuration is used.
+
+The Render deployment uses the blueprint in `render.yaml`, which builds the
+chat service from the `Chat Bot` folder and starts it with `npm start`.
+
+The Watson credentials are added as environment variables of the deployment.
+Both deploy buttons ask for them, and the command line uses:
+
 ```bash
 cd "Chat Bot"
 npx vercel --prod
-```
-
-The Watson credentials are added as project environment variables before the
-deployment:
-
-```bash
 npx vercel env add WATSON_USERNAME production
 npx vercel env add WATSON_PASSWORD production
 npx vercel env add WATSON_WORKSPACE_ID production
