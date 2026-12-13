@@ -213,9 +213,30 @@ The chat endpoint answers from the first source that is configured:
    marked as a local answer, so it is never confused with an answer of the
    assistant. `CHAT_LOCAL_ANSWERS=0` turns the local answers off.
 
-To use the watsonx runtime, create an assistant in IBM Cloud, activate the
-dialog feature and import the workspace of the repository as a skill. The
-id of the assistant and an API key of the instance are then enough:
+To use the watsonx runtime, the instance and the assistant are set up in
+IBM Cloud:
+
+1. Create the service from the catalog. watsonx Assistant is now watsonx
+   Orchestrate. The **Lite** plan is the free one. The region decides the
+   endpoint of the runtime:
+
+   | Region | `WATSONX_URL` |
+   | --- | --- |
+   | Dallas (us-south) | `https://api.us-south.assistant.watson.cloud.ibm.com` |
+   | Washington DC (us-east) | `https://api.us-east.assistant.watson.cloud.ibm.com` |
+   | Frankfurt (eu-de) | `https://api.eu-de.assistant.watson.cloud.ibm.com` |
+   | London (eu-gb) | `https://api.eu-gb.assistant.watson.cloud.ibm.com` |
+   | Sydney (au-syd) | `https://api.au-syd.assistant.watson.cloud.ibm.com` |
+   | Tokyo (jp-tok) | `https://api.jp-tok.assistant.watson.cloud.ibm.com` |
+
+2. In the instance, create an assistant and activate the dialog feature.
+3. Import the workspace of the repository as a skill. The file
+   `Chat Bot/training/hackathon.json` holds the intents, the entities and
+   the dialog nodes of the project.
+4. Create an API key of the instance under IAM, and read the id of the
+   assistant from its settings.
+
+The deployment then needs two values:
 
 ```bash
 WATSONX_API_KEY=your-api-key
@@ -271,14 +292,13 @@ requires the Android SDK or Xcode.
 | --- | --- |
 | Chat service on Vercel, with the chat endpoint | https://umkc-chatbot.vercel.app/ |
 | Chat interface on GitHub Pages | https://oumacavin.github.io/umkc-chatbot/ |
-| Chat interface on the platform host | https://76z1d24pk8a86.space.mcode.io/ |
 
 The Vercel address serves the interface and the `POST /api/message` endpoint
 from one deployment. It answers from the workspace data of the repository
 until the watsonx credentials of the project are set, and from the assistant
 after that.
 
-The two static addresses serve the chat interface from the `public` folder. A
+The GitHub Pages address serves the chat interface from the `public` folder. A
 static host has no `POST /api/message` endpoint, so the answer to a question
 explains that the deployment publishes the interface only and points at the
 local run.
