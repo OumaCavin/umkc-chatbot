@@ -26,8 +26,9 @@ subsystems that share a Firebase project and a MySQL database.
 A patient opens the appointment pages, picks one of the four faculty members
 and sees the doctor's degree, specialisation and consultation fee. A guest
 asks the chatbot a question in the browser; the chatbot forwards the text to
-the IBM Watson Conversation Service, which recognises the `Doctors`, `heart`
-and `hospital` intents and answers. Every conversation is written to the
+the IBM watsonx Assistant, which recognises the `Doctors`, `heart` and
+`hospital` intents and answers. Without an assistant, the same questions are
+answered from the workspace data that ships with the repository. Every conversation is written to the
 Firebase Realtime Database, where an administrator signs in on a phone to read
 the message stream.
 
@@ -161,6 +162,11 @@ cp .env.example .env
 
 | Variable | Used by | Default | Purpose |
 | --- | --- | --- | --- |
+| `WATSON_API_KEY` | Chat Bot | empty | API key of the watsonx Assistant instance |
+| `WATSON_ASSISTANT_ID` | Chat Bot | empty | Id of the assistant that answers the questions |
+| `WATSON_ENVIRONMENT_ID` | Chat Bot | `draft` | Environment of the assistant |
+| `WATSON_SERVICE_URL` | Chat Bot | `https://api.us-south.assistant.watson.cloud.ibm.com` | Endpoint of the watsonx runtime |
+| `CHAT_LOCAL_ANSWERS` | Chat Bot | `1` | Answer from the workspace data when no assistant is configured |
 | `WATSON_USERNAME` | Chat Bot | empty | IBM Watson service account name |
 | `WATSON_PASSWORD` | Chat Bot | empty | IBM Watson service account password |
 | `WATSON_WORKSPACE_ID` | Chat Bot | empty | Workspace that holds the doctor intents |
@@ -189,6 +195,32 @@ that are replaced with your own Firebase project before deployment:
 
 - `Chat Bot/public/js/config.js`
 - `Admin/www/js/config.js`
+
+### Answer sources of the chat service
+
+The chat endpoint answers from the first source that is configured:
+
+1. **watsonx Assistant v2.** The runtime that replaced the retired Watson
+   Conversation Service. `WATSON_API_KEY` and `WATSON_ASSISTANT_ID` are
+   enough; the client exchanges the key for an access token and keeps one
+   session for the conversation.
+2. **The retired Watson Conversation Service.** `WATSON_USERNAME`,
+   `WATSON_PASSWORD` and `WATSON_WORKSPACE_ID` select the version 1
+   service, which was retired on 26 May 2021.
+3. **The workspace data of the repository.** `Chat Bot/lib/localAnswers.js`
+   answers from `Chat Bot/training/hackathon.json`, the workspace that
+   holds the intents and the answers of the project. Every such answer is
+   marked as a local answer, so it is never confused with an answer of the
+   assistant. `CHAT_LOCAL_ANSWERS=0` turns the local answers off.
+
+To use the watsonx runtime, create an assistant in IBM Cloud, activate the
+dialog feature and import the workspace of the repository as a skill. The
+id of the assistant and an API key of the instance are then enough:
+
+```bash
+WATSON_API_KEY=your-api-key
+WATSON_ASSISTANT_ID=your-assistant-id
+```
 
 ## Running the system
 
@@ -242,9 +274,9 @@ requires the Android SDK or Xcode.
 | Chat interface on the platform host | https://76z1d24pk8a86.space.mcode.io/ |
 
 The Vercel address serves the interface and the `POST /api/message` endpoint
-from one deployment. An answer needs the Watson credentials of the project:
-without them the endpoint answers with 503 and names the setting that is
-missing.
+from one deployment. It answers from the workspace data of the repository
+until the watsonx credentials of the project are set, and from the assistant
+after that.
 
 The two static addresses serve the chat interface from the `public` folder. A
 static host has no `POST /api/message` endpoint, so the answer to a question
@@ -368,8 +400,9 @@ application and belongs to a separate change.
 4. **The Watson Conversation service was retired.** The Watson platform
    endpoint moved from `gateway.watsonplatform.net` to
    `api.watsonplatform.net`, and the old host was retired on 26 May 2021.
-   The Conversation v1 API has been superseded by the watsonx Assistant v2
-   runtime API, so a live answer needs a current assistant and workspace.
+   The chat service speaks the watsonx Assistant v2 runtime, which needs an
+   instance, an assistant and an API key of its own, so a live answer needs
+   those. Until they are set, the workspace data of the repository answers.
 5. **The default ports collide.** Express, Tomcat and MySQL all default to
    port 8080 or 8090, so the three services need separate hosts or
    reconfigured ports.
@@ -379,9 +412,8 @@ application and belongs to a separate change.
 7. **The static deployments have no chat backend.** GitHub Pages and the
    platform host serve the interface only, so the host answers
    `POST /api/message` with 405. The interface says so in the conversation
-   instead of leaving the question unanswered. The Vercel deployment does
-   serve the endpoint, but it answers with 503 until the Watson credentials
-   of the project are set.
+   instead of leaving the question unanswered. The Vercel deployment serves the
+   endpoint and answers from the workspace data of the repository.
 
 ## Licence
 
