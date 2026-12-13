@@ -34,6 +34,7 @@ var WATSON_PASSWORD = process.env.WATSON_PASSWORD || '';
 var WATSON_URL = process.env.WATSON_URL || 'https://api.watsonplatform.net/conversation/api';
 var WATSON_VERSION_DATE = process.env.WATSON_VERSION_DATE || '2016-09-20';
 var WORKSPACE_ID = process.env.WATSON_WORKSPACE_ID || process.env.WORKSPACE_ID || '';
+var WATSON_TIMEOUT = parseInt(process.env.WATSON_TIMEOUT || '20000', 10);
 
 var conversation = null;
 
@@ -72,9 +73,36 @@ app.post('/api/message', function(req, res) {
   };
 
   // Send the input to the conversation service
+  var answered = false;
+  var timer = setTimeout(function() {
+    if (answered) {
+      return;
+    }
+    answered = true;
+    return res.status(504).json({
+      error: 'The Watson service did not answer in time.',
+      detail: 'Raise WATSON_TIMEOUT or check the network path to ' + WATSON_URL + '.'
+    });
+  }, WATSON_TIMEOUT);
+
   conversationService().message(payload, function(err, data) {
+    if (answered) {
+      return;
+    }
+    answered = true;
+    clearTimeout(timer);
     if (err) {
-      return res.status(err.code || 500).json(err);
+      // The Watson SDK reports network failures with a string error code,
+      // so the HTTP status has to be derived instead of taken from it.
+      var status = typeof err.code === 'number' && err.code >= 400 && err.code <= 599
+        ? err.code
+        : 500;
+      return res.status(status).json({
+        error: 'The Watson service returned an error.',
+        detail: err.message || String(err),
+        code: err.code || null,
+        body: err.body || null
+      });
     }
     return res.json(updateMessage(payload, data));
   });
