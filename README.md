@@ -231,6 +231,46 @@ The committed `platforms/android` and `platforms/ios` folders hold the
 generated platform projects. Building an APK or an iOS archive additionally
 requires the Android SDK or Xcode.
 
+## Public deployment
+
+### Chat Bot on Vercel
+
+The chat service is prepared for Vercel. `Chat Bot/vercel.json` publishes the
+`public` folder as static assets and `Chat Bot/api/message.js` exposes the
+Express application as a serverless function under `/api/message`.
+
+```bash
+cd "Chat Bot"
+npx vercel --prod
+```
+
+The Watson credentials are added as project environment variables before the
+deployment:
+
+```bash
+npx vercel env add WATSON_USERNAME production
+npx vercel env add WATSON_PASSWORD production
+npx vercel env add WATSON_WORKSPACE_ID production
+```
+
+Without those variables the interface still loads and the chat endpoint
+answers with 503 and a message that names the missing setting.
+
+### Appointment pages as a container
+
+The appointment pages need a JVM and MySQL, which Vercel cannot host. The
+image in `Appointment page/Dockerfile` carries Tomcat, the JSP pages, the
+compiled JDBC connection class and MySQL Connector/J 8.x, and it runs on any
+container platform such as Render, Railway or Fly.io.
+
+```bash
+cd "Appointment page"
+docker compose up --build     # http://localhost:8080/appointment/
+```
+
+For a hosted deployment, build the same image and point `DB_URL`, `DB_USER`,
+`DB_PASSWORD` and `DB_DRIVER` at the managed MySQL instance of the platform.
+
 ## Verification
 
 ```bash
