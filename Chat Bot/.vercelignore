@@ -1,0 +1,9 @@
+# Files that are not part of the deployed chat service.
+node_modules
+coverage
+test
+training
+.env
+.env.*
+npm-debug.log
+casper-runner.js
