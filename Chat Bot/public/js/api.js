@@ -3,6 +3,7 @@
 var Api = (function() {
   var requestPayload;
   var responsePayload;
+  var errorPayload;
   var messageEndpoint = '/api/message';
 
   // Publicly accessible methods defined
@@ -22,6 +23,23 @@ var Api = (function() {
     },
     setResponsePayload: function(newPayloadStr) {
       responsePayload = JSON.parse(newPayloadStr);
+    },
+    getErrorPayload: function() {
+      return errorPayload;
+    },
+    setErrorPayload: function(newPayloadStr, status) {
+      var message = 'The chatbot is not available right now.';
+      try {
+        var parsed = JSON.parse(newPayloadStr);
+        if (parsed && parsed.error) {
+          message = parsed.error;
+        }
+      } catch (error) {
+        if (status) {
+          message = 'The chatbot is not available right now (HTTP ' + status + ').';
+        }
+      }
+      errorPayload = { output: { text: message } };
     }
   };
 
@@ -43,8 +61,15 @@ var Api = (function() {
     http.open('POST', messageEndpoint, true);
     http.setRequestHeader('Content-type', 'application/json');
     http.onreadystatechange = function() {
-      if (http.readyState === 4 && http.status === 200 && http.responseText) {
+      if (http.readyState !== 4) {
+        return;
+      }
+      if (http.status === 200 && http.responseText) {
         Api.setResponsePayload(http.responseText);
+      } else {
+        // The service is unavailable or not configured. The reason is shown
+        // in the conversation instead of leaving the question unanswered.
+        Api.setErrorPayload(http.responseText, http.status);
       }
     };
 

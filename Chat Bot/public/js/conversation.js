@@ -47,6 +47,12 @@ var ConversationPanel = (function() {
       currentResponsePayloadSetter.call(Api, newPayloadStr);
       displayMessage(JSON.parse(newPayloadStr), settings.authorTypes.watson);
     };
+
+    var currentErrorPayloadSetter = Api.setErrorPayload;
+    Api.setErrorPayload = function(newPayloadStr, status) {
+      currentErrorPayloadSetter.call(Api, newPayloadStr, status);
+      displayMessage(Api.getErrorPayload(), settings.authorTypes.watson);
+    };
   }
 
   // Set up the input box to underline text as it is typed
