@@ -1,0 +1,291 @@
+<html lang="en">
+<head>
+  <title>UMKC Chatbot - Doctor advice and appointment assistant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="description" content="The UMKC Chatbot answers doctor advice and appointment questions in the browser.">
+  <meta property="og:image" content="conversation.svg" />
+  <meta property="og:title" content="UMKC Chatbot" />
+  <meta property="og:description" content="Doctor advice and appointment assistant built on the IBM Watson Conversation Service." />
+  <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="css/app.css">
+    <!--Firebase-->
+    <script src="https://www.gstatic.com/firebasejs/3.8.0/firebase.js"></script>
+
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="app-header__brand">
+        <span class="app-header__mark" aria-hidden="true">+</span>
+        <div class="app-header__titles">
+          <h1 class="app-header__title">UMKC Chatbot</h1>
+          <p class="app-header__subtitle">Doctor advice and appointment assistant</p>
+        </div>
+      </div>
+      <a class="app-header__link" href="https://github.com/OumaCavin/umkc-chatbot" rel="noopener">Repository</a>
+    </header>
+
+    <main class="chat">
+      <div id="scrollingChat" class="chat__scroll" role="log" aria-live="polite"
+        aria-label="Conversation with the UMKC Chatbot"></div>
+    </main>
+
+    <footer class="composer">
+      <div class="composer__row">
+        <label class="composer__field" for="textInput">
+          <span class="visually-hidden">Message the UMKC Chatbot</span>
+          <input id="textInput" class="input" type="text" autocomplete="off"
+            placeholder="Ask about a doctor, heart symptoms or hospital services"
+            aria-label="Message the UMKC Chatbot"
+            onkeydown="ConversationPanel.inputKeyDown(event, this)">
+        </label>
+        <button id="start_button" type="button" class="composer__mic" onclick="startButton(event)"
+          aria-label="Start voice input" title="Start voice input">
+          <img id="start_img" src="mic.gif" alt="">
+        </button>
+      </div>
+      <div class="composer__meta">
+        <div class="composer__selects">
+          <label class="composer__select" for="select_language">
+            <span class="composer__select-label">Speech language</span>
+            <select id="select_language" aria-label="Speech recognition language" onchange="updateCountry()"></select>
+          </label>
+          <label class="composer__select" for="select_dialect">
+            <span class="composer__select-label">Region</span>
+            <select id="select_dialect" aria-label="Speech recognition dialect"></select>
+          </label>
+        </div>
+        <div id="info" class="composer__info" aria-live="polite">
+          <p id="info_start">Click the microphone to speak, or type your question below.</p>
+          <p id="info_speak_now">Speak now.</p>
+          <p id="info_no_speech">No speech was detected. You may need to adjust your
+            <a href="//support.google.com/chrome/bin/answer.py?hl=en&amp;answer=1407892">microphone settings</a>.</p>
+          <p id="info_no_microphone">No microphone was found. Ensure that a microphone is installed and that
+            <a href="//support.google.com/chrome/bin/answer.py?hl=en&amp;answer=1407892">microphone settings</a>
+            are configured correctly.</p>
+          <p id="info_allow">Click the "Allow" button above to enable your microphone.</p>
+          <p id="info_denied">Permission to use the microphone was denied.</p>
+          <p id="info_blocked">Permission to use the microphone is blocked. To change it, go to
+            chrome://settings/contentExceptions#media-stream</p>
+          <p id="info_upgrade">Voice input is not supported by this browser. Type your question below.</p>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div id="results">
+    <span id="final_span" class="final"></span>
+    <span id="interim_span" class="interim"></span>
+    <p></p>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/conversation.js"></script>
+  <script src="js/payload.js"></script>
+  <script src="js/global.js"></script>
+</body>
+<script>
+
+
+    var langs =
+        [['Afrikaans',       ['af-ZA']],
+            ['Bahasa Indonesia',['id-ID']],
+            ['Bahasa Melayu',   ['ms-MY']],
+            ['Catalan',         ['ca-ES']],
+            ['Czech',           ['cs-CZ']],
+            ['German',          ['de-DE']],
+            ['English',         ['en-AU', 'Australia'],
+                ['en-CA', 'Canada'],
+                ['en-IN', 'India'],
+                ['en-NZ', 'New Zealand'],
+                ['en-ZA', 'South Africa'],
+                ['en-GB', 'United Kingdom'],
+                ['en-US', 'United States']],
+            ['Spanish',         ['es-AR', 'Argentina'],
+                ['es-BO', 'Bolivia'],
+                ['es-CL', 'Chile'],
+                ['es-CO', 'Colombia'],
+                ['es-CR', 'Costa Rica'],
+                ['es-EC', 'Ecuador'],
+                ['es-SV', 'El Salvador'],
+                ['es-ES', 'Spain'],
+                ['es-US', 'United States'],
+                ['es-GT', 'Guatemala'],
+                ['es-HN', 'Honduras'],
+                ['es-MX', 'Mexico'],
+                ['es-NI', 'Nicaragua'],
+                ['es-PA', 'Panama'],
+                ['es-PY', 'Paraguay'],
+                ['es-PE', 'Peru'],
+                ['es-PR', 'Puerto Rico'],
+                ['es-DO', 'Dominican Republic'],
+                ['es-UY', 'Uruguay'],
+                ['es-VE', 'Venezuela']],
+            ['Basque',          ['eu-ES']],
+            ['French',          ['fr-FR']],
+            ['Galician',        ['gl-ES']],
+            ['Croatian',        ['hr_HR']],
+            ['IsiZulu',         ['zu-ZA']],
+            ['Icelandic',       ['is-IS']],
+            ['Italian',         ['it-IT', 'Italy'],
+                ['it-CH', 'Switzerland']],
+            ['Hungarian',       ['hu-HU']],
+            ['Dutch',           ['nl-NL']],
+            ['Norwegian Bokmal',['nb-NO']],
+            ['Polish',          ['pl-PL']],
+            ['Portuguese',      ['pt-BR', 'Brazil'],
+                ['pt-PT', 'Portugal']],
+            ['Romanian',        ['ro-RO']],
+            ['Slovak',          ['sk-SK']],
+            ['Finnish',         ['fi-FI']],
+            ['Swedish',         ['sv-SE']],
+            ['Turkish',         ['tr-TR']],
+            ['Bulgarian',       ['bg-BG']],
+            ['Russian',         ['ru-RU']],
+            ['Serbian',         ['sr-RS']],
+            ['Korean',          ['ko-KR']],
+            ['Chinese',         ['cmn-Hans-CN', 'Mandarin (Mainland China)'],
+                ['cmn-Hans-HK', 'Mandarin (Hong Kong)'],
+                ['cmn-Hant-TW', 'Chinese (Taiwan)'],
+                ['yue-Hant-HK', 'Cantonese (Hong Kong)']],
+            ['Japanese',         ['ja-JP']],
+            ['Latin',           ['la']]];
+
+    for (var i = 0; i < langs.length; i++) {
+        select_language.options[i] = new Option(langs[i][0], i);
+    }
+    select_language.selectedIndex = 6;
+    updateCountry();
+    select_dialect.selectedIndex = 6;
+    showInfo('info_start');
+
+    function updateCountry() {
+        for (var i = select_dialect.options.length - 1; i >= 0; i--) {
+            select_dialect.remove(i);
+        }
+        var list = langs[select_language.selectedIndex];
+        for (var i = 1; i < list.length; i++) {
+            select_dialect.options.add(new Option(list[i][1], list[i][0]));
+        }
+        select_dialect.style.visibility = list[1].length == 1 ? 'hidden' : 'visible';
+    }
+
+    var final_transcript = '';
+    var recognizing = false;
+    var ignore_onend;
+    var start_timestamp;
+    if (!('webkitSpeechRecognition' in window)) {
+        upgrade();
+    } else {
+        start_button.style.display = 'inline-flex';
+        var recognition = new webkitSpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onstart = function() {
+            recognizing = true;
+            showInfo('info_speak_now');
+            start_img.src = 'mic-animate.gif';
+        };
+
+        recognition.onerror = function(event) {
+            if (event.error == 'no-speech') {
+                start_img.src = 'mic.gif';
+                showInfo('info_no_speech');
+                ignore_onend = true;
+            }
+            if (event.error == 'audio-capture') {
+                start_img.src = 'mic.gif';
+                showInfo('info_no_microphone');
+                ignore_onend = true;
+            }
+            if (event.error == 'not-allowed') {
+                if (event.timeStamp - start_timestamp < 100) {
+                    showInfo('info_blocked');
+                } else {
+                    showInfo('info_denied');
+                }
+                ignore_onend = true;
+            }
+        };
+
+        recognition.onend = function() {
+            recognizing = false;
+            if (ignore_onend) {
+                return;
+            }
+            start_img.src = 'mic.gif';
+            if (!final_transcript) {
+                showInfo('info_start');
+                return;
+            }
+            showInfo('');
+        };
+
+        recognition.onresult = function(event) {
+            var interim_transcript = '';
+            for (var i = event.resultIndex; i < event.results.length; ++i) {
+                if (event.results[i].isFinal) {
+                    final_transcript += event.results[i][0].transcript;
+                } else {
+                    interim_transcript += event.results[i][0].transcript;
+                }
+            }
+            final_transcript = capitalize(final_transcript);
+            document.getElementById("textInput").value = linebreak(final_transcript);
+            final_span.innerHTML = linebreak(final_transcript);
+            interim_span.innerHTML = linebreak(interim_transcript);
+        };
+    }
+
+    function upgrade() {
+        // The browser has no Web Speech API, so the microphone is removed
+        // instead of leaving a control that cannot work.
+        start_button.style.display = 'none';
+        showInfo('info_upgrade');
+    }
+
+    var two_line = /\n\n/g;
+    var one_line = /\n/g;
+    function linebreak(s) {
+        return s.replace(two_line, '<p></p>').replace(one_line, '<br>');
+    }
+
+    var first_char = /\S/;
+    function capitalize(s) {
+        return s.replace(first_char, function(m) { return m.toUpperCase(); });
+    }
+
+    function startButton(event) {
+        if (recognizing) {
+            recognition.stop();
+            return;
+        }
+        final_transcript = '';
+        recognition.lang = select_dialect.value;
+        recognition.start();
+        ignore_onend = false;
+        final_span.innerHTML = '';
+        interim_span.innerHTML = '';
+        start_img.src = 'mic-slash.gif';
+        showInfo('info_allow');
+        start_timestamp = event.timeStamp;
+    }
+
+    function showInfo(s) {
+        if (s) {
+            for (var child = info.firstChild; child; child = child.nextSibling) {
+                if (child.style) {
+                    child.style.display = child.id == s ? 'inline' : 'none';
+                }
+            }
+            info.style.visibility = 'visible';
+        } else {
+            info.style.visibility = 'hidden';
+        }
+    }
+</script>
+</html>
