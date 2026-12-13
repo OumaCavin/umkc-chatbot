@@ -5,6 +5,9 @@
 # Dependency directories
 node_modules/
 
+# Deployment output
+public/
+
 # Test and coverage output
 coverage/
 .nyc_output/
