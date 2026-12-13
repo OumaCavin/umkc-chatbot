@@ -233,6 +233,19 @@ requires the Android SDK or Xcode.
 
 ## Public deployment
 
+### Live URLs
+
+| What | URL |
+| --- | --- |
+| Chat interface on GitHub Pages | https://oumacavin.github.io/e-utility/ |
+| Chat interface on the platform host | https://rerkzy8ewcckv.space.mcode.io/ |
+
+Both addresses serve the static chat interface from the `public` folder. The
+`POST /api/message` endpoint is not part of a static host, so the chat
+reports that the service is unavailable instead of leaving the question
+unanswered. Add the serverless function with the Vercel setup below to serve
+the endpoint as well.
+
 ### Chat Bot on Vercel
 
 The chat service is prepared for Vercel. `Chat Bot/vercel.json` publishes the
