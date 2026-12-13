@@ -18,6 +18,12 @@ CREATE DATABASE IF NOT EXISTS chatbotdb
 
 USE chatbotdb;
 
+-- Application account used by the container stack and by a local install.
+-- Change the password before using this anywhere else.
+CREATE USER IF NOT EXISTS 'chatbot'@'%' IDENTIFIED BY 'chatbot';
+GRANT ALL PRIVILEGES ON chatbotdb.* TO 'chatbot'@'%';
+FLUSH PRIVILEGES;
+
 -- Doctors whose advice is served by the chatbot.
 CREATE TABLE IF NOT EXISTS doctor_table (
   id            INT           NOT NULL,
