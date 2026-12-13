@@ -2,9 +2,12 @@
  * Parses every Mermaid file in the repository with the Mermaid parser.
  *
  * The check is optional: it needs the mermaid and jsdom packages, which are
- * not project dependencies. Run it with
+ * development dependencies of the repository. Install them with
  *
- *   npm install mermaid jsdom
+ *   npm install
+ *
+ * and run the check with
+ *
  *   node scripts/validate_mermaid.mjs
  *
  * Author: Cavin Otieno <cavin.otieno012@gmail.com>
@@ -17,15 +20,15 @@ import { fileURLToPath } from 'url';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 let JSDOM;
-let mermaid;
 try {
   ({ JSDOM } = await import('jsdom'));
-  mermaid = (await import('mermaid')).default;
 } catch (error) {
-  console.log('  SKIP  Mermaid parser check, install mermaid and jsdom to enable it');
+  console.log('  SKIP  Mermaid parser check, run npm install to enable it');
   process.exit(0);
 }
 
+// The DOM has to exist before Mermaid is loaded, because the Mermaid parser
+// sanitises the diagram labels with DOMPurify, which needs a window.
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { pretendToBeVisual: true });
 global.window = dom.window;
 global.document = dom.window.document;
@@ -40,6 +43,14 @@ global.Node = dom.window.Node;
 global.getComputedStyle = dom.window.getComputedStyle;
 global.requestAnimationFrame = (callback) => setTimeout(callback, 0);
 
+let mermaid;
+try {
+  mermaid = (await import('mermaid')).default;
+} catch (error) {
+  console.log('  SKIP  Mermaid parser check, run npm install to enable it');
+  process.exit(0);
+}
+
 mermaid.initialize({ startOnLoad: false, securityLevel: 'loose' });
 
 const diagramDirectory = join(repoRoot, 'docs', 'architecture');
@@ -48,7 +59,10 @@ const readme = readFileSync(join(repoRoot, 'README.md'), 'utf8');
 const sources = readdirSync(diagramDirectory)
   .filter((name) => name.endsWith('.mmd'))
   .sort()
-  .map((name) => ({ name: 'docs/architecture/' + name, source: readFileSync(join(diagramDirectory, name), 'utf8') }));
+  .map((name) => ({
+    name: 'docs/architecture/' + name,
+    source: readFileSync(join(diagramDirectory, name), 'utf8')
+  }));
 
 const readmeBlocks = [...readme.matchAll(/```mermaid\n([\s\S]*?)```/g)].map((match, index) => ({
   name: 'README.md block ' + (index + 1),
