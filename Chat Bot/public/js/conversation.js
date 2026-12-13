@@ -1,7 +1,7 @@
 // The ConversationPanel module is designed to handle
 // all display and behaviors of the conversation column of the app.
 /* eslint no-unused-vars: "off" */
-/* global Api: true, Common: true*/
+/* global Api: true, Common: true, firebase: true */
 
 var ConversationPanel = (function() {
   var settings = {
@@ -25,23 +25,14 @@ var ConversationPanel = (function() {
 
   // Initialize the module
   function init() {
-
-      // Initialize Firebase
-
-      var config = {
-          apiKey: "AIzaSyCFBE-nzOxJzSlOprMeSDdQI5I8phT-MZs",
-          authDomain: "user-chat-f892b.firebaseapp.com",
-          databaseURL: "https://user-chat-f892b.firebaseio.com",
-          projectId: "user-chat-f892b",
-          storageBucket: "user-chat-f892b.appspot.com",
-          messagingSenderId: "912237082611"
-      };
-      firebase.initializeApp(config);
+    // Initialize Firebase with the configuration from js/config.js
+    firebase.initializeApp(window.EUTILITY_CONFIG.firebase);
 
     chatUpdateSetup();
-    Api.sendRequest( '', null );
+    Api.sendRequest('', null);
     setupInputBox();
   }
+
   // Set up callbacks on payload setters in Api module
   // This causes the displayMessage function to be called when messages are sent / received
   function chatUpdateSetup() {
@@ -58,7 +49,7 @@ var ConversationPanel = (function() {
     };
   }
 
-// Set up the input box to underline text as it is typed
+  // Set up the input box to underline text as it is typed
   // This is done by creating a hidden dummy version of the input box that
   // is used to determine what the width of the input text should be.
   // This value is then used to set the new width of the visible input box.
@@ -69,8 +60,6 @@ var ConversationPanel = (function() {
     var maxFontSize = 16;
     var minPadding = 4;
     var maxPadding = 6;
-
-
 
     // If no dummy input box exists, create one
     if (dummy === null) {
@@ -113,7 +102,7 @@ var ConversationPanel = (function() {
           padding = maxPadding;
         }
 
-        var widthValue = ( dummy.offsetWidth + padding) + 'px';
+        var widthValue = (dummy.offsetWidth + padding) + 'px';
         input.setAttribute('style', 'width:' + widthValue);
         input.style.width = widthValue;
       }
@@ -171,7 +160,7 @@ var ConversationPanel = (function() {
   // Constructs new DOM element from a message payload
   function buildMessageDomElements(newPayload, isUser) {
     var textArray = isUser ? newPayload.input.text : newPayload.output.text;
-    if (Object.prototype.toString.call( textArray ) !== '[object Array]') {
+    if (Object.prototype.toString.call(textArray) !== '[object Array]') {
       textArray = [textArray];
     }
     var messageArray = [];
@@ -206,7 +195,7 @@ var ConversationPanel = (function() {
   }
 
   // Scroll to the bottom of the chat window (to the most recent messages)
-  // Note: this method will bring the most recent user message into view,
+  // Note: This method will bring the most recent user message into view,
   //   even if the most recent message is from Watson.
   //   This is done so that the "context" of the conversation is maintained in the view,
   //   even if the Watson message is long.
@@ -225,22 +214,16 @@ var ConversationPanel = (function() {
   function inputKeyDown(event, inputBox) {
     // Submit on enter key, dis-allowing blank messages
     if (event.keyCode === 13 && inputBox.value) {
+      // Store the message in the Firebase Realtime Database so that the
+      // administrator application can display it.
+      var database = firebase.database();
+      var ref = database.ref('messages');
+      var data = {
+        user: 'Guest',
+        message: inputBox.value
+      };
 
-      //insert into firebase
-         var input = document.getElementById('textInput');
-
-        console.log(firebase);
-
-        var database = firebase.database();
-        var ref = database.ref('messages');
-        console.log(input.value);
-        var data = {
-            user : "Guest",
-            message : input.value
-        }
-
-        ref.push(data);
-
+      ref.push(data);
 
       // Retrieve the context from the previous server response
       var context;
