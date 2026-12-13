@@ -26,51 +26,53 @@ var app = express();
 app.use(express.static('./public')); // load UI from public folder
 app.use(bodyParser.json());
 
-// Create the service wrapper
-var conversation = new Conversation({
-  // If unspecified here, the CONVERSATION_USERNAME and CONVERSATION_PASSWORD env properties will be checked
-  // After that, the SDK will fall back to the bluemix-provided VCAP_SERVICES environment property
-   username:'2a4c59f7-40d3-4209-a6f1-9b76112c30b9',
-       //'e17d5d9a-988a-47c7-97f8-ac79a893069b',
-    // 4219cc93-b86a-432a-abed-8170518216db',
-   password:'g8OsBf2Nd1Xx',
-       // 'pd48YViqSfRN',
-   //'6nuN3POfWJBm',
-    url: 'https://gateway.watsonplatform.net/conversation/api',
-   path: {
-     // workspace_id: 'f6914549-ff9f-4c5e-9306-6cafa97964f1'
-      // workspace_id:'ad7fbb8d-41fb-4487-84ab-98247601b0e9'
-       workspace_id:'cad5de86-299e-4493-9b56-5501e6cf8efb'
-   },
-  //version_date: '2016-10-21',
-    version_date: '2016-09-20',
-  version: 'v1'
-});
+// Service configuration is read from the environment so that no credentials
+// have to be kept in source control. See .env.example for the full list of
+// supported variables and the repository README for deployment notes.
+var WATSON_USERNAME = process.env.WATSON_USERNAME || '';
+var WATSON_PASSWORD = process.env.WATSON_PASSWORD || '';
+var WATSON_URL = process.env.WATSON_URL || 'https://api.watsonplatform.net/conversation/api';
+var WATSON_VERSION_DATE = process.env.WATSON_VERSION_DATE || '2016-09-20';
+var WORKSPACE_ID = process.env.WATSON_WORKSPACE_ID || process.env.WORKSPACE_ID || '';
 
-// Endpoint to be call from the client side
-app.post('/api/message', function(req, res) {
- // var workspace = process.env.WORKSPACE_ID || '<workspace-id>';
-  // var workspace = 'f6914549-ff9f-4c5e-9306-6cafa97964f1';
-  // var workspace='ad7fbb8d-41fb-4487-84ab-98247601b0e9';
-   var workspace = 'aa0b98c3-985b-4d14-96b0-a91adbc52a47';
-    //console.log(""+workspace);
-  if (!workspace || workspace === '<workspace-id>') {
-    return res.json({
-      'output': {
-        'text': 'The app has not been configured with a <b>WORKSPACE_ID</b> environment variable. Please refer to the ' + '<a href="https://github.com/watson-developer-cloud/conversation-simple">README</a> documentation on how to set this variable. <br>' + 'Once a workspace has been defined the intents may be imported from ' + '<a href="https://github.com/watson-developer-cloud/conversation-simple/blob/master/training/car_workspace.json">here</a> in order to get a working application.'
+var conversation = null;
+
+// The service wrapper is created on first use. The SDK refuses to start
+// without credentials, so the server has to boot even when the chatbot has
+// not been configured yet.
+function conversationService() {
+  if (conversation === null) {
+    conversation = new Conversation({
+      username: WATSON_USERNAME,
+      password: WATSON_PASSWORD,
+      url: WATSON_URL,
+      version_date: WATSON_VERSION_DATE,
+      version: 'v1',
+      path: {
+        workspace_id: WORKSPACE_ID
       }
     });
   }
+  return conversation;
+}
+
+// Endpoint to be call from the client side
+app.post('/api/message', function(req, res) {
+  if (!WATSON_USERNAME || !WATSON_PASSWORD || !WORKSPACE_ID) {
+    return res.status(503).json({
+      error: 'The chatbot is not configured.',
+      detail: 'Set WATSON_USERNAME, WATSON_PASSWORD and WATSON_WORKSPACE_ID before starting the server.'
+    });
+  }
+
   var payload = {
-    workspace_id: workspace,
-     // workspace_id: process.env.WORKSPACE_ID || '<workspace-id>',
+    workspace_id: WORKSPACE_ID,
     context: req.body.context || {},
     input: req.body.input || {}
   };
 
-
   // Send the input to the conversation service
-  conversation.message(payload, function(err, data) {
+  conversationService().message(payload, function(err, data) {
     if (err) {
       return res.status(err.code || 500).json(err);
     }
@@ -111,5 +113,3 @@ function updateMessage(input, response) {
 }
 
 module.exports = app;
-
-

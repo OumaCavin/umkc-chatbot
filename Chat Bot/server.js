@@ -17,7 +17,13 @@
 
 'use strict';
 
-require('dotenv').config({silent: true});
+var path = require('path');
+
+// Load the shared environment file first, then allow a subsystem local .env
+// to override individual values. Neither file is required: the server starts
+// without configuration and reports a clear error on the chat endpoint.
+require('dotenv').config({ path: path.join(__dirname, '..', '.env'), silent: true });
+require('dotenv').config({ silent: true });
 
 var server = require('./app');
 var port = process.env.PORT || process.env.VCAP_APP_PORT || 8080;
