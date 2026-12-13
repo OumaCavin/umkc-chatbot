@@ -37,6 +37,11 @@ var Api = (function() {
         var parsed = JSON.parse(newPayloadStr);
         if (parsed && parsed.error) {
           message = parsed.error;
+          if (parsed.detail) {
+            // The detail of the service explains what to do, so it belongs
+            // in the conversation as well.
+            message += ' ' + parsed.detail;
+          }
         }
       } catch (error) {
         // The answer was not the error document of the service.

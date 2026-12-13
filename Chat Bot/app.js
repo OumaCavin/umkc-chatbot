@@ -59,10 +59,23 @@ function conversationService() {
 
 // Endpoint to be call from the client side
 app.post('/api/message', function(req, res) {
-  if (!WATSON_USERNAME || !WATSON_PASSWORD || !WORKSPACE_ID) {
+  // The assistant needs its credentials before it can answer. The response
+  // names the settings that are missing, so the chat can tell the reader
+  // what to do instead of only reporting that something went wrong.
+  var missing = [];
+  if (!WATSON_USERNAME) {
+    missing.push('WATSON_USERNAME');
+  }
+  if (!WATSON_PASSWORD) {
+    missing.push('WATSON_PASSWORD');
+  }
+  if (!WORKSPACE_ID) {
+    missing.push('WATSON_WORKSPACE_ID');
+  }
+  if (missing.length) {
     return res.status(503).json({
       error: 'The chatbot is not configured.',
-      detail: 'Set WATSON_USERNAME, WATSON_PASSWORD and WATSON_WORKSPACE_ID before starting the server.'
+      detail: 'Set ' + missing.join(', ') + ' in the environment of the server and restart the service.'
     });
   }
 

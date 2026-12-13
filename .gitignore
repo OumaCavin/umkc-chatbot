@@ -6,7 +6,7 @@
 node_modules/
 
 # Deployment output
-public/
+/public/
 
 # Test and coverage output
 coverage/
