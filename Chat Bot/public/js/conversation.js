@@ -18,6 +18,11 @@ var ConversationPanel = (function() {
     welcomeMessage: 'Welcome to the UMKC Chatbot. Ask about a doctor, heart symptoms or hospital services.'
   };
 
+  // The placeholder that is shown while the assistant prepares an answer and
+  // the timer that removes it when no answer ever arrives.
+  var pendingMessage = null;
+  var pendingTimer = null;
+
   // Publicly accessible methods defined
   return {
     init: init,
@@ -46,12 +51,14 @@ var ConversationPanel = (function() {
     var currentResponsePayloadSetter = Api.setResponsePayload;
     Api.setResponsePayload = function(newPayloadStr) {
       currentResponsePayloadSetter.call(Api, newPayloadStr);
+      hidePending();
       displayMessage(JSON.parse(newPayloadStr), settings.authorTypes.watson);
     };
 
     var currentErrorPayloadSetter = Api.setErrorPayload;
     Api.setErrorPayload = function(newPayloadStr, status, isGreeting) {
       currentErrorPayloadSetter.call(Api, newPayloadStr, status, isGreeting);
+      hidePending();
       var payload = Api.getErrorPayload();
       if (payload.isGreeting) {
         // The service did not answer the greeting request, so the local
@@ -63,70 +70,25 @@ var ConversationPanel = (function() {
     };
   }
 
-  // Set up the input box to underline text as it is typed
-  // This is done by creating a hidden dummy version of the input box that
-  // is used to determine what the width of the input text should be.
-  // This value is then used to set the new width of the visible input box.
+  // Set up the input box to underline text as it is typed.
+  // The input always fills the width of the composer, so only the state of
+  // the field has to follow the text that was typed.
   function setupInputBox() {
     var input = document.getElementById('textInput');
-    var dummy = document.getElementById('textInputDummy');
-    var minFontSize = 14;
-    var maxFontSize = 16;
-    var minPadding = 4;
-    var maxPadding = 6;
-
-    // If no dummy input box exists, create one
-    if (dummy === null) {
-      var dummyJson = {
-        'tagName': 'div',
-        'attributes': [{
-          'name': 'id',
-          'value': 'textInputDummy'
-        }]
-      };
-
-      dummy = Common.buildDomElement(dummyJson);
-      document.body.appendChild(dummy);
-    }
 
     function adjustInput() {
       if (input.value === '') {
         // If the input box is empty, remove the underline
         input.classList.remove('underline');
-        input.setAttribute('style', 'width:' + '100%');
-        input.style.width = '100%';
       } else {
-        // otherwise, adjust the dummy text to match, and then set the width of
-        // the visible input box to match it (thus extending the underline)
         input.classList.add('underline');
-        var txtNode = document.createTextNode(input.value);
-        ['font-size', 'font-style', 'font-weight', 'font-family', 'line-height',
-          'text-transform', 'letter-spacing'].forEach(function(index) {
-            dummy.style[index] = window.getComputedStyle(input, null).getPropertyValue(index);
-          });
-        dummy.textContent = txtNode.textContent;
-
-        var padding = 0;
-        var htmlElem = document.getElementsByTagName('html')[0];
-        var currentFontSize = parseInt(window.getComputedStyle(htmlElem, null).getPropertyValue('font-size'), 10);
-        if (currentFontSize) {
-          padding = Math.floor((currentFontSize - minFontSize) / (maxFontSize - minFontSize)
-            * (maxPadding - minPadding) + minPadding);
-        } else {
-          padding = maxPadding;
-        }
-
-        var widthValue = (dummy.offsetWidth + padding) + 'px';
-        input.setAttribute('style', 'width:' + widthValue);
-        input.style.width = widthValue;
       }
     }
 
-    // Any time the input changes, or the window resizes, adjust the size of the input box
+    // Any time the input changes, adjust the state of the input box
     input.addEventListener('input', adjustInput);
-    window.addEventListener('resize', adjustInput);
 
-    // Trigger the input event once to set up the input box and dummy element
+    // Trigger the input event once to set up the input box
     Common.fireEvent(input, 'input');
   }
 
@@ -224,6 +186,43 @@ var ConversationPanel = (function() {
     }
   }
 
+  // Shows a placeholder while the assistant is preparing an answer.
+  function showPending() {
+    hidePending();
+    var pendingJson = {
+      'tagName': 'div',
+      'classNames': ['from-watson', 'latest', 'top'],
+      'children': [{
+        'tagName': 'div',
+        'classNames': ['message-inner'],
+        'children': [{
+          'tagName': 'p',
+          'text': 'The assistant is writing an answer...'
+        }]
+      }]
+    };
+    pendingMessage = Common.buildDomElement(pendingJson);
+    pendingMessage.classList.add('load');
+    var chatBoxElement = document.querySelector(settings.selectors.chatBox);
+    chatBoxElement.appendChild(pendingMessage);
+    scrollToChatBottom();
+    // The placeholder is removed as soon as the answer arrives. The timer is
+    // a safety net for a request that never comes back.
+    pendingTimer = setTimeout(hidePending, 20000);
+  }
+
+  // Removes the placeholder of the pending answer.
+  function hidePending() {
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      pendingTimer = null;
+    }
+    if (pendingMessage && pendingMessage.parentNode) {
+      pendingMessage.parentNode.removeChild(pendingMessage);
+    }
+    pendingMessage = null;
+  }
+
   // Handles the submission of input
   function inputKeyDown(event, inputBox) {
     // Submit on enter key, dis-allowing blank messages
@@ -255,12 +254,16 @@ var ConversationPanel = (function() {
         context = latestResponse.context;
       }
 
-      // Send the user message
+      // Send the user message. The request payload is displayed before the
+      // request is sent, so the placeholder of the pending answer has to be
+      // added afterwards to keep the order of the conversation.
       Api.sendRequest(inputBox.value, context);
+      showPending();
 
       // Clear input box for further messages
       inputBox.value = '';
       Common.fireEvent(inputBox, 'input');
+      inputBox.focus();
     }
   }
 }());
