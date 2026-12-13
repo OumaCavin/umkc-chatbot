@@ -237,14 +237,19 @@ requires the Android SDK or Xcode.
 
 | What | URL |
 | --- | --- |
+| Chat service on Vercel, with the chat endpoint | https://umkc-chatbot.vercel.app/ |
 | Chat interface on GitHub Pages | https://oumacavin.github.io/umkc-chatbot/ |
 | Chat interface on the platform host | https://76z1d24pk8a86.space.mcode.io/ |
 
-Both addresses serve the static chat interface from the `public` folder. The
-`POST /api/message` endpoint is not part of a static host, so the answer to
-a question explains that the deployment publishes the interface only and
-points at the local run. Add the serverless function with the Vercel setup
-below to serve the endpoint as well.
+The Vercel address serves the interface and the `POST /api/message` endpoint
+from one deployment. An answer needs the Watson credentials of the project:
+without them the endpoint answers with 503 and names the setting that is
+missing.
+
+The two static addresses serve the chat interface from the `public` folder. A
+static host has no `POST /api/message` endpoint, so the answer to a question
+explains that the deployment publishes the interface only and points at the
+local run.
 
 The interface itself needs no backend: the header, the conversation and the
 composer are static, the message box and the speech controls stay inside the
@@ -262,10 +267,17 @@ is prepared for Vercel and for Render, and both are one click away:
 | Vercel | [Deploy to Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FOumaCavin%2Fumkc-chatbot&root-directory=Chat%20Bot&env=WATSON_USERNAME%2CWATSON_PASSWORD%2CWATSON_WORKSPACE_ID) | the interface as static assets and the Express application as a serverless function |
 | Render | [Deploy to Render](https://render.com/deploy?repo=https://github.com/OumaCavin/umkc-chatbot) | the Express application as a Node web service |
 
-The Vercel deployment uses `Chat Bot/vercel.json`, which publishes the
-`public` folder as static assets and exposes `Chat Bot/api/message.js` as
-the serverless function under `/api/message`. The Root Directory of the
-project is set to `Chat Bot`, so the same configuration is used.
+The running deployment is the Vercel project `umkc-chatbot` of the team
+`cavins-projects`. Its Root Directory is the root of the repository, so the
+root `vercel.json` applies: it runs `scripts/build_static.js` to copy the
+chat interface into `public/` and exposes the root `api/message.js` as the
+serverless function under `/api/message`.
+
+The entry point sits at the root of the repository on purpose. Vercel derives
+the name of a function from its path, and a name must not contain a space,
+which rules out the `Chat Bot` folder. `Chat Bot/vercel.json` still holds
+the configuration for a deployment whose root is that folder, which is what
+the Render blueprint below uses.
 
 The Render deployment uses the blueprint in `render.yaml`, which builds the
 chat service from the `Chat Bot` folder and starts it with `npm start`.
@@ -364,11 +376,12 @@ application and belongs to a separate change.
 6. **Two licences apply.** The repository root carries GPL-3.0 while
    `Chat Bot/LICENSE` is Apache-2.0, because the chat application was
    imported from the IBM Watson sample project.
-7. **The public deployments have no chat backend.** GitHub Pages and the
-   platform host serve the static interface only, so the host answers
+7. **The static deployments have no chat backend.** GitHub Pages and the
+   platform host serve the interface only, so the host answers
    `POST /api/message` with 405. The interface says so in the conversation
-   instead of leaving the question unanswered. A live answer needs the
-   Vercel function or a local server with Watson credentials.
+   instead of leaving the question unanswered. The Vercel deployment does
+   serve the endpoint, but it answers with 503 until the Watson credentials
+   of the project are set.
 
 ## Licence
 
