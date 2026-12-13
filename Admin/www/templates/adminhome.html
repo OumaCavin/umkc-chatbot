@@ -5,10 +5,18 @@
             <div>
                 <a>.    </a></div>
             <div class="padding-left padding-right">
+                <div class="list list-inset">
+                    <label class="item item-input">
+                        <input ng-model="username" type="text" placeholder="Administrator email" />
+                    </label>
+                    <label class="item item-input">
+                        <input ng-model="password" type="password" placeholder="Administrator password" />
+                    </label>
+                </div>
                 <div class="button-bar">
 <!--                    <a class="button" ng-click="login(username, password)">Login</a>-->
 <!--                    <a class="button" ng-click="register(username, password)">Register</a>-->
-                                        <a class="button" ng-click="retrive()">retreive</a> 
+                                        <a class="button" ng-click="retrive(username, password)">retreive</a> 
                                             
                 </div>
                 <div>
