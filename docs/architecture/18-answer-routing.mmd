@@ -1,0 +1,25 @@
+flowchart TB
+    Request["POST /api/message<br/>the question and the context"]
+    Guard["Guard of the endpoint<br/>the length of the question and the rate limit"]
+    TooLong["413 the question is too long"]
+    TooMany["429 too many questions"]
+    Greeting["The greeting of the service<br/>with the questions it can answer"]
+    Assistant{"Is an assistant configured?"}
+    Watsonx["watsonx Assistant v2<br/>a session and a message"]
+    LegacySet{"Is the retired service configured?"}
+    Legacy["Retired Watson Conversation service"]
+    LocalSet{"Are the local answers on?"}
+    Local["Workspace data of the repository<br/>the answer is marked as a local answer"]
+    Missing["503 the chatbot is not configured"]
+
+    Request --> Guard
+    Guard -->|too long| TooLong
+    Guard -->|too many questions| TooMany
+    Guard -->|a question| Assistant
+    Guard -->|no question| Greeting
+    Assistant -->|yes| Watsonx
+    Assistant -->|no| LegacySet
+    LegacySet -->|yes| Legacy
+    LegacySet -->|no| LocalSet
+    LocalSet -->|yes| Local
+    LocalSet -->|no| Missing

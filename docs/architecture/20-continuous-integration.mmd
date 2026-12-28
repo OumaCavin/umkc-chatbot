@@ -1,0 +1,16 @@
+flowchart LR
+    Push["Push to the main branch"]
+    Actions["GitHub Actions<br/>the workflow verify.yml"]
+    Verify["scripts/verify.sh<br/>policy, diagrams, lint, tests and Java"]
+    Badge["The badge of the README"]
+    Vercel["Vercel deployment of the repository<br/>the interface and api/message"]
+    Pages["GitHub Pages<br/>the interface of the gh-pages branch"]
+    Live["The live addresses of the project"]
+
+    Push --> Actions
+    Actions --> Verify
+    Verify -->|passed| Badge
+    Push --> Vercel
+    Push --> Pages
+    Vercel --> Live
+    Pages --> Live

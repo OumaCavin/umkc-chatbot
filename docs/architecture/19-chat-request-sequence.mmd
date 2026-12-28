@@ -1,0 +1,35 @@
+sequenceDiagram
+    autonumber
+    actor Guest
+    participant UI as ConversationPanel
+    participant Api as api.js
+    participant Express as app.js
+    participant Guard as lib/guard.js
+    participant Answers as lib/localAnswers.js
+    participant Watsonx as watsonx Assistant v2
+    participant IAM as IBM identity service
+
+    Guest->>UI: opens the page
+    UI->>Api: sendRequest('', null)
+    Api->>Express: POST /api/message without a question
+    Express->>Express: checks the limits of the endpoint
+    Express-->>Api: the greeting and the questions of the workspace
+    Api-->>UI: setResponsePayload
+    UI-->>Guest: the greeting and the questions as buttons
+    Guest->>UI: clicks one of the questions
+    UI->>Api: sendRequest(text, context)
+    Api->>Express: POST /api/message with the question
+    Express->>Guard: checkText and allow
+    Guard-->>Express: the question is accepted
+    alt an assistant is configured
+        Express->>Watsonx: createSession and message
+        Watsonx->>IAM: exchange the API key for an access token
+        IAM-->>Watsonx: the access token
+        Watsonx-->>Express: the answer of the assistant
+    else no assistant is configured
+        Express->>Answers: answer(text)
+        Answers-->>Express: the answer of the workspace data
+    end
+    Express-->>Api: the response document
+    Api-->>UI: setResponsePayload
+    UI-->>Guest: the answer bubble
