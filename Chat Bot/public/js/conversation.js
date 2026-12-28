@@ -9,7 +9,8 @@ var ConversationPanel = (function() {
       chatBox: '#scrollingChat',
       fromUser: '.from-user',
       fromWatson: '.from-watson',
-      latest: '.latest'
+      latest: '.latest',
+      suggestions: '.suggestions'
     },
     authorTypes: {
       user: 'user',
@@ -22,6 +23,11 @@ var ConversationPanel = (function() {
   // the timer that removes it when no answer ever arrives.
   var pendingMessage = null;
   var pendingTimer = null;
+
+  // The questions that the service offers. They are shown once, before the
+  // visitor asks a question of its own.
+  var suggestionsShown = false;
+  var questionSent = false;
 
   // Publicly accessible methods defined
   return {
@@ -52,7 +58,9 @@ var ConversationPanel = (function() {
     Api.setResponsePayload = function(newPayloadStr) {
       currentResponsePayloadSetter.call(Api, newPayloadStr);
       hidePending();
-      displayMessage(JSON.parse(newPayloadStr), settings.authorTypes.watson);
+      var payload = JSON.parse(newPayloadStr);
+      displayMessage(payload, settings.authorTypes.watson);
+      showSuggestions(payload);
     };
 
     var currentErrorPayloadSetter = Api.setErrorPayload;
@@ -67,6 +75,7 @@ var ConversationPanel = (function() {
       } else {
         displayMessage(payload, settings.authorTypes.watson);
       }
+      showSuggestions(null);
     };
   }
 
@@ -223,6 +232,91 @@ var ConversationPanel = (function() {
     pendingMessage = null;
   }
 
+  // The questions that the visitor can click on. The service sends them with
+  // the greeting, and the configuration of the interface holds them for a
+  // deployment that publishes the interface only.
+  function offeredQuestions(payload) {
+    if (payload && payload.suggestions && payload.suggestions.length) {
+      return payload.suggestions;
+    }
+    var config = window.EUTILITY_CONFIG || {};
+    if (config.suggestions && config.suggestions.length) {
+      return config.suggestions;
+    }
+    return [];
+  }
+
+  // Shows the questions that the assistant can answer.
+  function showSuggestions(payload) {
+    if (suggestionsShown || questionSent) {
+      return;
+    }
+    var questions = offeredQuestions(payload);
+    if (!questions.length) {
+      return;
+    }
+    suggestionsShown = true;
+
+    var container = document.createElement('div');
+    container.className = 'suggestions';
+
+    var label = document.createElement('span');
+    label.className = 'suggestions__label';
+    label.textContent = 'Try one of these questions:';
+    container.appendChild(label);
+
+    questions.forEach(function(question) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'suggestions__chip';
+      button.textContent = question;
+      button.addEventListener('click', function() {
+        sendQuestion(question);
+      });
+      container.appendChild(button);
+    });
+
+    var chatBoxElement = document.querySelector(settings.selectors.chatBox);
+    chatBoxElement.appendChild(container);
+    scrollToChatBottom();
+  }
+
+  // Removes the questions from the conversation.
+  function removeSuggestions() {
+    var elements = document.querySelectorAll(settings.selectors.suggestions);
+    Common.listForEach(elements, function(element) {
+      if (element.parentNode) {
+        element.parentNode.removeChild(element);
+      }
+    });
+  }
+
+  // Sends a question of the visitor, the same way the keyboard does.
+  function sendQuestion(text) {
+    questionSent = true;
+    removeSuggestions();
+
+    var inputBox = document.getElementById('textInput');
+
+    // Retrieve the context from the previous server response
+    var context;
+    var latestResponse = Api.getResponsePayload();
+    if (latestResponse) {
+      context = latestResponse.context;
+    }
+
+    // Send the visitor message. The request payload is displayed before the
+    // request is sent, so the placeholder of the pending answer has to be
+    // added afterwards to keep the order of the conversation.
+    Api.sendRequest(text, context);
+    showPending();
+
+    // Clear input box for further messages
+    inputBox.value = '';
+    Common.fireEvent(inputBox, 'input');
+    inputBox.focus();
+  }
+
   // Handles the submission of input
   function inputKeyDown(event, inputBox) {
     // Submit on enter key, dis-allowing blank messages
@@ -247,23 +341,7 @@ var ConversationPanel = (function() {
         });
       }
 
-      // Retrieve the context from the previous server response
-      var context;
-      var latestResponse = Api.getResponsePayload();
-      if (latestResponse) {
-        context = latestResponse.context;
-      }
-
-      // Send the user message. The request payload is displayed before the
-      // request is sent, so the placeholder of the pending answer has to be
-      // added afterwards to keep the order of the conversation.
-      Api.sendRequest(inputBox.value, context);
-      showPending();
-
-      // Clear input box for further messages
-      inputBox.value = '';
-      Common.fireEvent(inputBox, 'input');
-      inputBox.focus();
+      sendQuestion(inputBox.value);
     }
   }
 }());

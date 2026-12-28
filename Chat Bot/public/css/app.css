@@ -237,6 +237,50 @@ div {
   color: #525252;
 }
 
+/* The questions that a visitor can click on. They are shown once, before the
+   visitor asks a question of its own. */
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0.875rem 0 0.25rem;
+}
+
+.suggestions__label {
+  flex: 0 0 100%;
+  margin-bottom: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: #525252;
+  letter-spacing: 0.01rem;
+}
+
+.suggestions__chip {
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: #007d79;
+  background: #ffffff;
+  border: 1px solid #c6c6c6;
+  border-radius: 1rem;
+  margin: 0 0.5rem 0.5rem 0;
+  padding: 0.4375rem 0.875rem;
+  cursor: pointer;
+  -webkit-transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.suggestions__chip:hover {
+  background: #f4f4f4;
+  border-color: #007d79;
+}
+
+.suggestions__chip:focus-visible {
+  outline: 2px solid #007d79;
+  outline-offset: 2px;
+}
+
 /* ---------------------------------------------------------------- composer */
 
 .composer {

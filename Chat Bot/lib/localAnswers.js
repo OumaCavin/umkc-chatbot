@@ -518,7 +518,7 @@ LocalAnswers.prototype.suggestions = function(limit) {
         continue;
       }
       candidates.push({
-        text: text,
+        text: capitalize(text),
         intent: this.intents[i].name,
         rank: questionRank(text)
       });
@@ -573,6 +573,16 @@ function mentionsName(text, names) {
     }
   }
   return false;
+}
+
+// The first letter of a question is a capital, because a question is read
+// as a sentence in the interface.
+function capitalize(text) {
+  var value = String(text);
+  if (!value.length) {
+    return value;
+  }
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 // The place of a question in the list of the questions that read like a

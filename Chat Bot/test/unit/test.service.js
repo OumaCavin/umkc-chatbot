@@ -80,7 +80,7 @@ describe('the questions of the service', function() {
     if (suggestions.length < 3) {
       throw new Error('only ' + suggestions.length + ' questions were offered');
     }
-    if (suggestions.indexOf('where is the hospital') === -1) {
+    if (suggestions.indexOf('Where is the hospital') === -1) {
       throw new Error('the question about the hospital is missing: ' + suggestions.join(', '));
     }
     var named = 0;
