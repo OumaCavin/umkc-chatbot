@@ -3,7 +3,8 @@
 ![verification suite](https://github.com/OumaCavin/umkc-chatbot/actions/workflows/verify.yml/badge.svg)
 
 **UMKC Chatbot** - a doctor advice and appointment system built as three
-subsystems that share a Firebase project and a MySQL database.
+subsystems: a chat service, appointment pages and an administrator
+application.
 
 > Authored by **Cavin Otieno** (`OumaCavin`) - <cavin.otieno012@gmail.com>
 > Every diagram on this page is Mermaid. The same diagrams are also shipped as
@@ -18,6 +19,7 @@ subsystems that share a Firebase project and a MySQL database.
 - [The three subsystems](#the-three-subsystems)
 - [Configuration](#configuration)
 - [Running the system](#running-the-system)
+- [Public deployment](#public-deployment)
 - [Verification](#verification)
 - [Architecture diagram index](#architecture-diagram-index)
 - [Known gaps](#known-gaps)
@@ -30,9 +32,11 @@ and sees the doctor's degree, specialisation and consultation fee. A guest
 asks the chatbot a question in the browser; the chatbot forwards the text to
 the IBM watsonx Assistant, which recognises the `Doctors`, `heart` and
 `hospital` intents and answers. Without an assistant, the same questions are
-answered from the workspace data that ships with the repository. Every conversation is written to the
-Firebase Realtime Database, where an administrator signs in on a phone to read
-the message stream.
+answered from the workspace data that ships with the repository. The
+interface offers the questions it can answer below the greeting, and it
+answers by text or by voice. A conversation is written to the Firebase
+Realtime Database when the message log is turned on, where an administrator
+signs in on a phone to read the message stream.
 
 ## System context
 
@@ -169,6 +173,8 @@ cp .env.example .env
 | `WATSONX_ENVIRONMENT_ID` | Chat Bot | `draft` | Environment of the assistant |
 | `WATSONX_URL` | Chat Bot | `https://api.us-south.assistant.watson.cloud.ibm.com` | Endpoint of the watsonx runtime |
 | `CHAT_LOCAL_ANSWERS` | Chat Bot | `1` | Answer from the workspace data when no assistant is configured |
+| `CHAT_MAX_MESSAGE_LENGTH` | Chat Bot | `2000` | The length of a question that the endpoint accepts |
+| `CHAT_RATE_LIMIT` | Chat Bot | `30` | The questions of one address within a minute |
 | `WATSON_USERNAME` | Chat Bot | empty | IBM Watson service account name |
 | `WATSON_PASSWORD` | Chat Bot | empty | IBM Watson service account password |
 | `WATSON_WORKSPACE_ID` | Chat Bot | empty | Workspace that holds the doctor intents |
@@ -197,6 +203,14 @@ that are replaced with your own Firebase project before deployment:
 
 - `Chat Bot/public/js/config.js`
 - `Admin/www/js/config.js`
+
+The message log of the administrator application is off by default, so that
+no question of a visitor leaves the deployment. The chat service writes a
+question to the log only when `Chat Bot/public/js/config.js` holds the web
+configuration of a Firebase project, and the page loads the script of that
+project when the log is turned on. The administrator application reads the
+log from its own project, so both applications have to point at the same
+project before the administrator sees the questions.
 
 ### Answer sources of the chat service
 
@@ -244,6 +258,42 @@ The deployment then needs two values:
 WATSONX_API_KEY=your-api-key
 WATSONX_ASSISTANT_ID=your-assistant-id
 ```
+
+### The endpoints of the chat service
+
+| Method | Path | Answer |
+| --- | --- | --- |
+| `POST` | `/api/message` | The answer to the question of `input.text` |
+| `GET` | `/api/health` | The state of the service and the source that answers the questions |
+| `GET` | `/api/suggestions` | The questions that the assistant can answer |
+
+The endpoint of a question answers with a document:
+
+```json
+{
+  "output": { "text": ["The answer of the assistant"] },
+  "context": { "session_id": "the session of the conversation" }
+}
+```
+
+The status of the answer tells what happened:
+
+| Status | Meaning |
+| --- | --- |
+| `200` | The question was answered |
+| `400` | The question was not a text |
+| `413` | The question was longer than `CHAT_MAX_MESSAGE_LENGTH` |
+| `429` | The address asked more questions than `CHAT_RATE_LIMIT` within a minute |
+| `502` | The assistant returned an error |
+| `503` | No assistant is configured and the local answers are off |
+| `504` | The service did not answer in time |
+
+The limits are checked before a call of an assistant is made, so a question
+that is too long and a client that asks too often never use up a call of the
+assistant. The answers of the service are not cached.
+
+The greeting of the interface carries the questions that the assistant can
+answer, so that a visitor can ask one of them with a single click.
 
 ## Running the system
 
@@ -404,6 +454,9 @@ but the diagram itself, so GitHub renders it directly.
 | [15-build-and-release-pipeline.mmd](docs/architecture/15-build-and-release-pipeline.mmd) | Build and release pipeline |
 | [16-security-trust-boundaries.mmd](docs/architecture/16-security-trust-boundaries.mmd) | Security and trust boundaries |
 | [17-repository-structure.mmd](docs/architecture/17-repository-structure.mmd) | Repository structure |
+| [18-answer-routing.mmd](docs/architecture/18-answer-routing.mmd) | Routing of an answer |
+| [19-chat-request-sequence.mmd](docs/architecture/19-chat-request-sequence.mmd) | Chat request sequence |
+| [20-continuous-integration.mmd](docs/architecture/20-continuous-integration.mmd) | Continuous integration |
 
 ## Known gaps
 
@@ -411,10 +464,11 @@ These are the issues that the verification run uncovered. They are recorded
 here rather than silently fixed, because each one changes the behaviour of the
 application and belongs to a separate change.
 
-1. **The two Firebase projects are different.** The Chat Bot writes to
-   `user-chat-f892b` while the administrator application reads from
-   `chatbot-b7658`. The administrator therefore sees an empty message list
-   until both applications point at the same project.
+1. **The message log is off.** The chat service writes a question to the
+   log only when the configuration of the interface holds a Firebase
+   project, and the administrator application reads the log from its own
+   project. The administrator therefore sees an empty message list until
+   both applications point at the same project.
 2. **The administrator reads the database root.** `firebase.database().ref()`
    without a path needs a read rule at the root, because read permissions only
    cascade downwards. A rule that only grants access below `users/{uid}`
