@@ -21,12 +21,13 @@ var bodyParser = require('body-parser'); // parser for post requests
 var Conversation = require('watson-developer-cloud/conversation/v1'); // watson sdk
 var AssistantV2 = require('./lib/assistantv2'); // watsonx assistant v2 client
 var LocalAnswers = require('./lib/localAnswers'); // answers from the workspace data
+var Guard = require('./lib/guard'); // limits of the chat endpoint
 
 var app = express();
 
 // Bootstrap application settings
 app.use(express.static('./public')); // load UI from public folder
-app.use(bodyParser.json());
+app.use(bodyParser.json({ limit: '64kb' }));
 
 // Service configuration is read from the environment so that no credentials
 // have to be kept in source control. See .env.example for the full list of
@@ -52,12 +53,23 @@ var WATSONX_URL = process.env.WATSONX_URL || 'https://api.us-south.assistant.wat
 // to 0 to turn the local answers off.
 var LOCAL_ANSWERS = process.env.CHAT_LOCAL_ANSWERS !== '0';
 
+// The endpoint is public, so it limits the length of a question and the
+// number of questions of an address within a minute.
+var MAX_MESSAGE_LENGTH = parseInt(process.env.CHAT_MAX_MESSAGE_LENGTH || '2000', 10);
+var RATE_LIMIT = parseInt(process.env.CHAT_RATE_LIMIT || '30', 10);
+
 var GREETING = 'Welcome to the UMKC Chatbot. Ask about a doctor, heart symptoms or hospital services.';
 var LOCAL_LABEL = ' (Local answer from the workspace data of the repository - the Watson assistant is not configured.)';
 
 var conversation = null;
 var assistant = null;
 var localAnswers = null;
+
+// The limits of the endpoint. The tests replace them.
+app.set('chatGuard', new Guard({
+  maxLength: MAX_MESSAGE_LENGTH,
+  rateLimit: RATE_LIMIT
+}));
 
 // The service wrapper is created on first use. The SDK refuses to start
 // without credentials, so the server has to boot even when the chatbot has
@@ -111,10 +123,49 @@ function legacyConfigured() {
   return !!(WATSON_USERNAME && WATSON_PASSWORD && WORKSPACE_ID);
 }
 
+// The limits of the endpoint.
+function guard() {
+  return app.get('chatGuard');
+}
+
+// The address of the client of a request. The platform of the deployment
+// puts the address of the client in the header of the request.
+function requestKey(req) {
+  var real = req.headers['x-real-ip'];
+  if (real) {
+    return String(real).split(',')[0].replace(/^\s+|\s+$/g, '');
+  }
+  var forwarded = req.headers['x-forwarded-for'];
+  if (forwarded) {
+    return String(forwarded).split(',')[0].replace(/^\s+|\s+$/g, '');
+  }
+  return req.ip || (req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
 // Endpoint to be call from the client side
 app.post('/api/message', function(req, res) {
   var text = (req.body && req.body.input && req.body.input.text) || '';
   var context = (req.body && req.body.context) || {};
+
+  // The limits are checked before anything is sent to a service, so that a
+  // request that is too large or too frequent never uses up a call.
+  var checked = guard().checkText(text);
+  if (!checked.ok) {
+    return res.status(checked.status).json({
+      error: checked.error,
+      detail: checked.detail
+    });
+  }
+  text = checked.text;
+
+  var allowed = guard().allow(requestKey(req));
+  if (!allowed.ok) {
+    res.set('Retry-After', String(allowed.retryAfter));
+    return res.status(allowed.status).json({
+      error: allowed.error,
+      detail: allowed.detail
+    });
+  }
 
   // The greeting does not need the service, and the retired service does not
   // answer it either.
@@ -143,6 +194,27 @@ app.post('/api/message', function(req, res) {
     error: 'The chatbot is not configured.',
     detail: 'Set ' + missing.join(', ') + ' in the environment of the server and restart the service.'
   });
+});
+
+// A request that the parser of the body rejects is answered with a document
+// as well, so that a client of the API never has to read an HTML error page.
+app.use(function(error, req, res, next) {
+  if (res.headersSent) {
+    return next(error);
+  }
+  if (error && error.type === 'entity.too.large') {
+    return res.status(413).json({
+      error: 'The question is too long.',
+      detail: 'A question may have at most ' + MAX_MESSAGE_LENGTH + ' characters.'
+    });
+  }
+  if (error && (error.type === 'entity.parse.failed' || error instanceof SyntaxError)) {
+    return res.status(400).json({
+      error: 'The question could not be read.',
+      detail: 'The body of the request has to be a JSON document.'
+    });
+  }
+  return next(error);
 });
 
 // Answers a question with the watsonx Assistant v2 runtime. The session of
