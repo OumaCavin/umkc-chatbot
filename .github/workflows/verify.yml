@@ -1,0 +1,54 @@
+# The verification suite of the repository.
+#
+# The suite checks the authoring rules of the repository, that every Mermaid
+# diagram parses, that the chat service passes its lint and its unit tests,
+# and that the Java source of the appointment pages compiles. It runs on
+# every push to the main branch and on every pull request.
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verification suite
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install the dependencies
+        run: |
+          npm ci
+          npm --prefix "Chat Bot" ci
+
+      - name: Set the identity of the repository
+        run: |
+          git config --local user.name "OumaCavin"
+          git config --local user.email "cavin.otieno012@gmail.com"
+
+      - name: Run the verification suite
+        run: bash scripts/verify.sh

@@ -1,5 +1,7 @@
 # umkc-chatbot
 
+![verification suite](https://github.com/OumaCavin/umkc-chatbot/actions/workflows/verify.yml/badge.svg)
+
 **UMKC Chatbot** - a doctor advice and appointment system built as three
 subsystems that share a Firebase project and a MySQL database.
 
@@ -374,6 +376,9 @@ to the authoring assistant, that every commit is authored by OumaCavin with a
 `<type>(<scope>): <description>` message, that every `.mmd` file parses as
 Mermaid, that the Chat Bot passes lint and its unit tests, and that the
 Java source compiles.
+
+The same suite runs on every push to the main branch and on every pull
+request, in the workflow `.github/workflows/verify.yml`.
 
 ## Architecture diagram index
 
