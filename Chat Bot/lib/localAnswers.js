@@ -53,6 +53,19 @@ var SYNONYMS = {
   appointment: ['appointment', 'booking', 'book', 'schedule', 'timings', 'hours', 'available']
 };
 
+// The values of the entity of the doctors that describe what a question is
+// about. The other values of that entity are the names of the doctors.
+var DOCTOR_ENTITY = 'Doctors_reply';
+var DOCTOR_KINDS = ['appointment', 'call', 'details', 'email', 'list'];
+
+// The ways a question can begin. The questions that read like a question are
+// offered to a visitor first.
+var QUESTION_STEMS = [
+  'where', 'what', 'list', 'is', 'show', 'tell', 'which', 'who', 'when', 'how',
+  'can', 'do', 'best', 'chest', 'most common', 'specialization', 'specialized',
+  'contact', 'email', 'call', 'medical', 'ratings', 'the location'
+];
+
 var GREETING = 'Welcome to the UMKC Chatbot. Ask about a doctor, heart symptoms or hospital services.';
 
 function tokenize(text) {
@@ -489,6 +502,90 @@ LocalAnswers.prototype.closestCandidate = function(candidates) {
   }
   return tied[0].node;
 };
+
+// The questions that the assistant can answer. They are the example phrases
+// of the intents of the workspace, so a question that is offered here is a
+// question that the workspace knows the answer of.
+LocalAnswers.prototype.suggestions = function(limit) {
+  var max = limit || 5;
+  var names = this.personNames();
+  var candidates = [];
+  for (var i = 0; i < this.intents.length; i++) {
+    var examples = this.intents[i].examples || [];
+    for (var e = 0; e < examples.length; e++) {
+      var text = String(examples[e]).replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+      if (!text || mentionsName(text, names)) {
+        continue;
+      }
+      candidates.push({
+        text: text,
+        intent: this.intents[i].name,
+        rank: questionRank(text)
+      });
+    }
+  }
+  // The questions that read like a question come first, and no intent offers
+  // more than two of them, so that the list covers every topic.
+  candidates.sort(function(a, b) {
+    return a.rank - b.rank;
+  });
+  var chosen = [];
+  var perIntent = {};
+  for (var c = 0; c < candidates.length && chosen.length < max; c++) {
+    var candidate = candidates[c];
+    var used = perIntent[candidate.intent] || 0;
+    if (used >= 2) {
+      continue;
+    }
+    perIntent[candidate.intent] = used + 1;
+    chosen.push(candidate.text);
+  }
+  return chosen;
+};
+
+// The names of the doctors. A question that names one doctor is not a
+// general question, so it is not offered to a visitor.
+LocalAnswers.prototype.personNames = function() {
+  var names = [];
+  var values = this.entityValues[DOCTOR_ENTITY] || [];
+  for (var v = 0; v < values.length; v++) {
+    var value = String(values[v]).toLowerCase();
+    if (DOCTOR_KINDS.indexOf(value) !== -1) {
+      continue;
+    }
+    var name = stem(value);
+    if (name && names.indexOf(name) === -1) {
+      names.push(name);
+    }
+  }
+  return names;
+};
+
+// Tells whether a question names one of the doctors.
+function mentionsName(text, names) {
+  if (!names.length) {
+    return false;
+  }
+  var tokens = stems(tokenize(text));
+  for (var i = 0; i < tokens.length; i++) {
+    if (names.indexOf(tokens[i]) !== -1) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// The place of a question in the list of the questions that read like a
+// question. A question that begins with none of them comes last.
+function questionRank(text) {
+  var lower = String(text).toLowerCase();
+  for (var i = 0; i < QUESTION_STEMS.length; i++) {
+    if (lower.indexOf(QUESTION_STEMS[i]) === 0) {
+      return i;
+    }
+  }
+  return QUESTION_STEMS.length;
+}
 
 // The answer to a question that no intent matches.
 LocalAnswers.prototype.unknownAnswer = function() {

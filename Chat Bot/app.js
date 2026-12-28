@@ -58,6 +58,12 @@ var LOCAL_ANSWERS = process.env.CHAT_LOCAL_ANSWERS !== '0';
 var MAX_MESSAGE_LENGTH = parseInt(process.env.CHAT_MAX_MESSAGE_LENGTH || '2000', 10);
 var RATE_LIMIT = parseInt(process.env.CHAT_RATE_LIMIT || '30', 10);
 
+// The number of questions that the service offers to a visitor.
+var SUGGESTION_COUNT = 5;
+
+// The version of the service, which is also the version of the repository.
+var VERSION = '1.0.0';
+
 var GREETING = 'Welcome to the UMKC Chatbot. Ask about a doctor, heart symptoms or hospital services.';
 var LOCAL_LABEL = ' (Local answer from the workspace data of the repository - the Watson assistant is not configured.)';
 
@@ -142,6 +148,53 @@ function requestKey(req) {
   return req.ip || (req.socket && req.socket.remoteAddress) || 'unknown';
 }
 
+// The source that answers the questions of the service.
+function answerSource() {
+  if (assistantConfigured()) {
+    return 'watsonx';
+  }
+  if (legacyConfigured()) {
+    return 'legacy';
+  }
+  if (LOCAL_ANSWERS) {
+    return 'local';
+  }
+  return 'none';
+}
+
+// The questions that the assistant can answer.
+function suggestionList() {
+  try {
+    return localAnswerService().suggestions(SUGGESTION_COUNT);
+  } catch (error) {
+    return [];
+  }
+}
+
+// The health of the service. It reports which source answers the questions,
+// without telling anything about the credentials.
+app.get('/api/health', function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  return res.json({
+    status: 'ok',
+    service: 'umkc-chatbot',
+    version: VERSION,
+    uptime_seconds: Math.round(process.uptime()),
+    answer_source: answerSource(),
+    assistant_configured: assistantConfigured(),
+    local_answers: LOCAL_ANSWERS,
+    max_message_length: MAX_MESSAGE_LENGTH,
+    rate_limit_per_minute: RATE_LIMIT
+  });
+});
+
+// The questions that the assistant can answer, taken from the example
+// phrases of the intents of the workspace data.
+app.get('/api/suggestions', function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  return res.json({ suggestions: suggestionList() });
+});
+
 // Endpoint to be call from the client side
 app.post('/api/message', function(req, res) {
   var text = (req.body && req.body.input && req.body.input.text) || '';
@@ -170,7 +223,11 @@ app.post('/api/message', function(req, res) {
   // The greeting does not need the service, and the retired service does not
   // answer it either.
   if (!text) {
-    return res.json({ output: { text: [GREETING] }, context: context });
+    return res.json({
+      output: { text: [GREETING] },
+      context: context,
+      suggestions: suggestionList()
+    });
   }
 
   if (assistantConfigured()) {
@@ -193,6 +250,15 @@ app.post('/api/message', function(req, res) {
   return res.status(503).json({
     error: 'The chatbot is not configured.',
     detail: 'Set ' + missing.join(', ') + ' in the environment of the server and restart the service.'
+  });
+});
+
+// An unknown endpoint of the service answers with a document, so that a
+// client of the API never has to read an HTML error page.
+app.use('/api', function(req, res) {
+  return res.status(404).json({
+    error: 'Unknown endpoint.',
+    detail: 'The chat service offers POST /api/message, GET /api/health and GET /api/suggestions.'
   });
 });
 
