@@ -292,6 +292,10 @@ The limits are checked before a call of an assistant is made, so a question
 that is too long and a client that asks too often never use up a call of the
 assistant. The answers of the service are not cached.
 
+Both limits are counted in the memory of the process. A deployment that runs
+several instances of the service counts them separately, so the limit of the
+rate is a limit per instance.
+
 The greeting of the interface carries the questions that the assistant can
 answer, so that a visitor can ask one of them with a single click.
 
