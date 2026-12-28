@@ -18,6 +18,7 @@
 
 var express = require('express'); // app server
 var bodyParser = require('body-parser'); // parser for post requests
+var path = require('path'); // paths of the folders of the service
 var Conversation = require('watson-developer-cloud/conversation/v1'); // watson sdk
 var AssistantV2 = require('./lib/assistantv2'); // watsonx assistant v2 client
 var LocalAnswers = require('./lib/localAnswers'); // answers from the workspace data
@@ -25,8 +26,10 @@ var Guard = require('./lib/guard'); // limits of the chat endpoint
 
 var app = express();
 
-// Bootstrap application settings
-app.use(express.static('./public')); // load UI from public folder
+// Bootstrap application settings. The path of the folder of the interface is
+// resolved from the folder of the service, so that the server serves the
+// interface wherever it is started from.
+app.use(express.static(path.join(__dirname, 'public'))); // load UI from public folder
 app.use(bodyParser.json({ limit: '64kb' }));
 
 // Service configuration is read from the environment so that no credentials
