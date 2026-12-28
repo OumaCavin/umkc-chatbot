@@ -7,6 +7,14 @@
     "api/message.js": {
       "memory": 1024,
       "maxDuration": 30
+    },
+    "api/health.js": {
+      "memory": 1024,
+      "maxDuration": 30
+    },
+    "api/suggestions.js": {
+      "memory": 1024,
+      "maxDuration": 30
     }
   }
 }
