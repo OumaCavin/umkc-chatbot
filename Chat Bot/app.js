@@ -267,20 +267,29 @@ app.use('/api', function(req, res) {
 
 // A request that the parser of the body rejects is answered with a document
 // as well, so that a client of the API never has to read an HTML error page.
+// The status of the error decides the answer, because the platforms that
+// host the service report the failure of the parser in their own way.
 app.use(function(error, req, res, next) {
   if (res.headersSent) {
     return next(error);
   }
-  if (error && error.type === 'entity.too.large') {
+  var status = (error && (error.status || error.statusCode)) || 500;
+  if (status === 413) {
     return res.status(413).json({
       error: 'The question is too long.',
       detail: 'A question may have at most ' + MAX_MESSAGE_LENGTH + ' characters.'
     });
   }
-  if (error && (error.type === 'entity.parse.failed' || error instanceof SyntaxError)) {
+  if (status === 400) {
     return res.status(400).json({
       error: 'The question could not be read.',
-      detail: 'The body of the request has to be a JSON document.'
+      detail: 'The body of the request has to be a JSON document with the question in input.text.'
+    });
+  }
+  if (status >= 500) {
+    return res.status(500).json({
+      error: 'The service failed to answer the question.',
+      detail: (error && error.message) ? String(error.message) : 'The request could not be answered.'
     });
   }
   return next(error);

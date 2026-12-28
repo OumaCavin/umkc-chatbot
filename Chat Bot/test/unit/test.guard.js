@@ -99,6 +99,16 @@ describe('the chat endpoint', function() {
       .end(done);
   });
 
+  it('rejects a body that is not a document', function(done) {
+    request(app)
+      .post('/api/message')
+      .set('Content-Type', 'application/json')
+      .send('this is not a document')
+      .expect(400)
+      .expect('Content-Type', /json/)
+      .end(done);
+  });
+
   it('rejects a client that asks too often', function(done) {
     app.set('chatGuard', new Guard({ rateLimit: 1 }));
     request(app)
