@@ -29,6 +29,10 @@ var ConversationPanel = (function() {
   var suggestionsShown = false;
   var questionSent = false;
 
+  // The message log of the administrator application. It stays empty as
+  // long as the interface is not configured for it.
+  var messageLog = null;
+
   // Publicly accessible methods defined
   return {
     init: init,
@@ -37,8 +41,9 @@ var ConversationPanel = (function() {
 
   // Initialize the module
   function init() {
-    // Initialize Firebase with the configuration from js/config.js
-    firebase.initializeApp(window.EUTILITY_CONFIG.firebase);
+    // The message log of the administrator application is opened when the
+    // configuration of the interface holds a Firebase project.
+    messageLog = setupMessageLog();
 
     chatUpdateSetup();
     Api.sendRequest('', null);
@@ -317,29 +322,64 @@ var ConversationPanel = (function() {
     inputBox.focus();
   }
 
+  // Opens the message log, when the interface is configured for it.
+  function setupMessageLog() {
+    var config = window.EUTILITY_CONFIG || {};
+    if (!config.firebase) {
+      // The message log is off, so no question of a visitor is stored.
+      return null;
+    }
+    if (typeof firebase === 'undefined') {
+      /* eslint-disable no-console */
+      console.error('The message log needs the Firebase script in the page.');
+      /* eslint-enable no-console */
+      return null;
+    }
+    try {
+      firebase.initializeApp(config.firebase);
+      return firebase.database();
+    } catch (error) {
+      // The message log only feeds the administrator application, so a
+      // project that cannot be opened must not break the conversation.
+      /* eslint-disable no-console */
+      console.error('The message log could not be opened: ' + error);
+      /* eslint-enable no-console */
+      return null;
+    }
+  }
+
+  // Stores a question of the visitor in the message log.
+  function logMessage(message) {
+    if (!messageLog) {
+      return;
+    }
+    try {
+      var ref = messageLog.ref('messages');
+      var write = ref.push({
+        user: 'Guest',
+        message: message
+      });
+      if (write && typeof write.then === 'function') {
+        write.catch(function(error) {
+          /* eslint-disable no-console */
+          console.error('The message could not be stored: ' + error);
+          /* eslint-enable no-console */
+        });
+      }
+    } catch (error) {
+      /* eslint-disable no-console */
+      console.error('The message could not be stored: ' + error);
+      /* eslint-enable no-console */
+    }
+  }
+
   // Handles the submission of input
   function inputKeyDown(event, inputBox) {
     // Submit on enter key, dis-allowing blank messages
     if (event.keyCode === 13 && inputBox.value) {
       // Store the message in the Firebase Realtime Database so that the
       // administrator application can display it.
-      var database = firebase.database();
-      var ref = database.ref('messages');
-      var data = {
-        user: 'Guest',
-        message: inputBox.value
-      };
-
-      var write = ref.push(data);
-      if (write && typeof write.then === 'function') {
-        write.catch(function(error) {
-          // The message log only feeds the administrator application. A
-          // rejected write must not break the conversation.
-          /* eslint-disable no-console */
-          console.error('The message could not be stored: ' + error);
-          /* eslint-enable no-console */
-        });
-      }
+      logMessage(inputBox.value);
 
       sendQuestion(inputBox.value);
     }
